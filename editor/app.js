@@ -56,14 +56,21 @@
     if (model.omitted) parts.push(`10,000개를 넘어 공용 단어 ${model.omitted}개는 적용하지 않습니다`);
     $("syncInfo").textContent = parts.join(" · ");
     $("mineCount").textContent = mine.size ? `(${mine.size})` : "";
+    // Asked once, when there is something to send. Afterwards only the setting remains.
+    const ask = model.sharing === null && mine.size > 0;
+    const on = model.sharing === "on";
+    $("shareAsk").hidden = !ask;
+    $("shareSetting").hidden = ask;
+    $("shareState").textContent = on ? "켜짐" : "꺼짐";
+    $("shareToggle").textContent = on ? "끄기" : "켜기";
   }
 
-  async function checkNow() {
+  async function checkNow(reconnected = false) {
     const reload = $("reload");
     reload.disabled = true;
     reload.textContent = "확인 중…";
     try {
-      lastCheck = (await send("check")).check;
+      lastCheck = (await send("check", { reconnected })).check;
     } finally {
       reload.disabled = false;
       reload.textContent = "최신 확인";
@@ -277,7 +284,12 @@
     $("feedbackPassword").value = "";
     $("feedbackStatus").textContent = "";
   });
-  $("reload").addEventListener("click", () => perform(checkNow));
+  $("reload").addEventListener("click", () => perform(() => checkNow()));
+  for (const info of document.querySelectorAll(".share-info")) info.append($("shareInfo").content.cloneNode(true));
+  const share = choice => perform(() => send("sharing", { choice }));
+  $("shareYes").addEventListener("click", () => share("on"));
+  $("shareNo").addEventListener("click", () => share("off"));
+  $("shareToggle").addEventListener("click", () => share(model?.sharing === "on" ? "off" : "on"));
   $("onlyMine").addEventListener("change", () => { page = 1; render(); });
   $("addTerm").addEventListener("click", () => perform(async () => {
     const value = { word: $("newWord").value.trim(), meaning: $("newMeaning").value.trim(), exact: $("newExact").checked };
@@ -297,8 +309,13 @@
     render();
   });
   $("body").addEventListener("focusout", () => setTimeout(() => { if (!$("body").contains(document.activeElement)) render(); }, 0));
-  if (IS_EXTENSION) chrome.storage.onChanged.addListener(() => { void refresh().catch(error => say(error.message, true)); });
-  window.addEventListener("online", () => perform(checkNow));
+  if (IS_EXTENSION) chrome.storage.onChanged.addListener(changes => {
+    // Sending words changes nothing on screen unless the choice itself changed.
+    const { sharing, ...others } = changes;
+    if (sharing && !Object.keys(others).length && sharing.oldValue?.choice === sharing.newValue?.choice) return;
+    void refresh().catch(error => say(error.message, true));
+  });
+  window.addEventListener("online", () => perform(() => checkNow(true)));
   // Show what is saved first, then look for a newer public dictionary.
   void perform(async () => { await refresh(); await checkNow(); });
 })();

@@ -21,4 +21,4 @@ Scenario:
 
 ## Worker Tests
 
-`tests/background.test.js` loads the real `background.js` and its imports into a Node context with a fake `chrome` and `fetch`, so no server is contacted. It does not replace real Chrome and Udemy model validation.
+`tests/helpers/worker.js` loads the real `background.js` and its imports into a Node context with a fake `chrome` and `fetch`, so no server is contacted. `tests/background.test.js` and `tests/sharing.test.js` use it. It does not replace real Chrome and Udemy model validation.

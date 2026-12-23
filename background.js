@@ -1,5 +1,5 @@
 /* The dictionary lives in this service worker. It downloads the public dictionary and keeps local edits. */
-importScripts("sync-core.js", "dictionary-terms.js", "dictionary.js");
+importScripts("sync-core.js", "dictionary-terms.js", "dictionary.js", "sharing.js");
 const Sync = globalThis.DictionarySync;
 const API = "https://api.jace-s.com/udemy-translator";
 const ALARM = "dictionary-check";
@@ -61,6 +61,20 @@ async function request(path, options, read) {
   } finally { clearTimeout(timer); }
 }
 
+const sharing = globalThis.DictionarySharing.create({
+  async dictionary() {
+    const current = await readState();
+    return { edits: current.edits, shared: Sync.publicTerms(current, bundled) };
+  },
+  async post(path, body) {
+    try {
+      return await request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+        async response => ({ status: response.status, data: await response.json().catch(() => null),
+          retryAfter: Number(response.headers.get("Retry-After")) }));
+    } catch { return { status: 0 }; }
+  }
+});
+
 async function fetchDictionary() {
   const current = await readState();
   const etag = current.initialized ? current.etag : null;
@@ -118,7 +132,8 @@ async function view() {
     checkFailed: checkFailedAt !== undefined,
     terms: Sync.effective(current, bundled),
     omitted: Sync.omitted(current, bundled),
-    mine: current.edits.map(({ word, value }) => ({ word, value, shared: shared.get(word) ?? null }))
+    mine: current.edits.map(({ word, value }) => ({ word, value, shared: shared.get(word) ?? null })),
+    sharing: await sharing.choice()
   };
 }
 
@@ -135,11 +150,19 @@ async function sendFeedback({ content, userPassword }) {
 async function editorAction(message) {
   if (message.action === "feedback") return sendFeedback(message);
   if (message.action === "check") {
+    if (message.reconnected === true) void sharing.flush();
     const result = await check();
     return { ...(await view()), check: result };
   }
-  if (message.action === "edit") await mutate(next => Sync.edit(next, message.word, message.value, bundled));
-  else if (message.action === "revert") await mutate(next => Sync.revert(next, message.word));
+  if (message.action === "edit" || message.action === "revert") {
+    const word = await mutate(next => {
+      if (message.action === "revert") Sync.revert(next, message.word);
+      else Sync.edit(next, message.word, message.value, bundled);
+      return String(message.word).trim();
+    });
+    // The edit is saved; a problem with sending must not turn it into a failure.
+    await sharing.changed(word).catch(() => {});
+  } else if (message.action === "sharing") await sharing.choose(message.choice);
   else if (message.action !== "view") throw new Error("UNKNOWN_ACTION");
   return view();
 }
@@ -152,6 +175,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const current = await readState();
       // Answer from what is saved or bundled; the page never waits for the network.
       void (message.reconnected === true ? check() : checkIfDue()).catch(() => {});
+      if (message.reconnected === true) void sharing.flush();
       return { terms: Sync.effective(current, bundled), revision: current.revision };
     }
     if (!editor) throw new Error("FORBIDDEN");
@@ -169,8 +193,12 @@ void chrome.alarms.get(ALARM).then(alarm => {
 function start() {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   void check();
+  void sharing.flush();
 }
 chrome.runtime.onInstalled.addListener(start);
 chrome.runtime.onStartup.addListener(start);
-chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === ALARM) void checkIfDue().catch(() => {}); });
-globalThis.addEventListener("online", () => void check());
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === ALARM) void checkIfDue().catch(() => {});
+  if (alarm.name === ALARM || alarm.name === sharing.ALARM) void sharing.flush();
+});
+globalThis.addEventListener("online", () => { void check(); void sharing.flush(); });

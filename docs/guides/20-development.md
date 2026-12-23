@@ -23,7 +23,7 @@ python tools/build-release.py
 
 The build creates a ZIP and a SHA-256 checksum in `dist/`. It verifies the archive against the runtime source files after normalizing text line endings. Extract the ZIP and load the folder in Chrome for testing.
 
-- **Input** — A checkout whose manifest version is 4.0.0.
+- **Input** — A checkout whose manifest version is 0.1.0.
 - **Steps** — Run the tests and build command, then open the ZIP.
 - **Result** — The manifest is at the archive root and the archive contains the runtime files only.
 
@@ -38,7 +38,7 @@ The build creates a ZIP and a SHA-256 checksum in `dist/`. It verifies the archi
 ## Tests
 `node --test tests/*.test.js`
 
-`tests/background.test.js` runs the real worker files with a fake `chrome` and `fetch`; see [Test Strategy](../testing/10-strategy.md).
+`tests/background.test.js` and `tests/sharing.test.js` run the real worker files with a fake `chrome` and `fetch`; see [Test Strategy](../testing/10-strategy.md).
 
 ## Known Limits
 - Udemy DOM changes can break quiz or caption detection

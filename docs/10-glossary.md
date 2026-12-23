@@ -57,6 +57,15 @@
 - Code: `edits` in `sync-core.js`, `edit()`, `revert()`.
 - Avoid: "draft", "overlay"
 
+## Suggestion
+- Definition: A changed word sent privately to the developer after the user agreed, to improve the public dictionary. It is never a public comment.
+- Code: `sharing.js`, `POST /udemy-translator/suggestions`; in Korean "고친 단어 보내기"
+- Avoid: "upload", "feedback"
+
+## Client ID
+- Definition: The random UUID created at agreement that groups one user's suggestions. It is new after each agreement and not linked to an account.
+- Code: `clientId` in `sharing.js`
+
 ## Local Dictionary
 - Definition: The effective dictionary on this PC: the public dictionary with local edits applied.
 - Code: `effective()` in `sync-core.js`.

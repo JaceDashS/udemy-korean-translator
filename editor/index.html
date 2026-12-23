@@ -172,6 +172,11 @@
     }
     .help:hover .help-text, .help:focus-within .help-text { visibility: visible; }
     .help-text ul { margin: 0; padding-inline-start: 1.1rem; }
+    .share-box { display: grid; gap: 6px; justify-items: start; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
+    .share-box p { margin: 0; font-size: 12px; }
+    .share-answers button { min-width: 5rem; }
+    .share-setting summary { cursor: pointer; color: var(--muted); }
+    .share-setting .share-box { margin-top: 4px; }
     #feedbackDialog {
       width: min(24rem, calc(100% - 16px));
       max-height: calc(100dvh - 16px);
@@ -213,7 +218,7 @@
         <ul>
           <li>한 행에 단어 하나를 입력하세요. 뜻을 비우면 영어 표기를 유지합니다.</li>
           <li>대소문자 구분을 켜면 등록한 표기와 정확히 일치할 때만 적용합니다.</li>
-          <li>고친 내용은 이 PC에만 저장되고, 공용 단어장이 바뀌어도 내 값이 우선합니다.</li>
+          <li>고친 내용은 이 PC에 저장되고, 공용 단어장이 바뀌어도 내 값이 우선합니다. '고친 단어 보내기'를 켠 경우에만 개발자에게도 보냅니다.</li>
           <li>공용 단어장에 넣거나 고치면 좋을 단어는 피드백으로 보내 주세요.</li>
           <li>엑셀에서 단어, 뜻, 대소문자 구분(Y) 순서로 여러 행을 붙여넣을 수 있습니다. Enter는 아래 칸으로 이동합니다.</li>
         </ul>
@@ -260,6 +265,23 @@
   </div>
 
   <div class="status" id="status" role="status"></div>
+
+  <section class="share-box" id="shareAsk" aria-labelledby="shareQuestion" hidden>
+    <strong id="shareQuestion">고친 단어를 개발자에게 보내 공용 단어장 개선을 도울까요?</strong>
+    <p class="share-info muted"></p>
+    <div class="row share-answers">
+      <button id="shareYes" type="button">보내기</button>
+      <button id="shareNo" type="button">안 함</button>
+    </div>
+  </section>
+  <details class="share-setting" id="shareSetting" hidden>
+    <summary>고친 단어 보내기: <span id="shareState"></span></summary>
+    <div class="share-box">
+      <p class="share-info muted"></p>
+      <button id="shareToggle" type="button"></button>
+    </div>
+  </details>
+  <template id="shareInfo">보내는 것: 단어, 뜻, 대소문자 구분, 계정과 연결되지 않는 임의 번호. 이미 고친(숨긴) 단어와 앞으로 고치는 단어를 보냅니다. 개발자가 읽고 공용 단어장에 공개할 수 있습니다. 언제든 끌 수 있고, 끄면 보낸 내용의 삭제를 요청합니다. <a href="https://jace-s.com/udemy-translator/privacy" target="_blank" rel="noopener noreferrer">개인정보처리방침</a></template>
   </aside>
 
   <section class="main">

@@ -1,12 +1,15 @@
 # Changelog
 
-## Version 4.0.0
+## Version 0.1.0
+
+Numbering restarts here for the first Chrome Web Store release; 3.x and earlier were development versions.
 
 - The extension now downloads the developer's public dictionary and keeps your own edits on the PC. Your edits always take priority. Sign-in, upload and conflict handling were removed.
 - Translation works on first use and offline with the bundled words.
 - A changed public dictionary is detected by its ETag, at install, browser start, daily, when the side panel opens and on demand.
 - The side panel marks your edits, filters them, hides public words and returns a word to the public value.
-- Upgrading keeps every word typed in version 3, including unsent and local-only ones.
+- Upgrading keeps every word typed in a 3.x development install, including unsent and local-only ones.
+- After one agreement, changed words are sent privately to the developer to improve the public dictionary. It is off by default, can be turned off any time, and turning it off asks the server to delete what was sent.
 
 ## Version 3.1.4
 

@@ -15,6 +15,10 @@ Add a word and optional meaning. Empty meaning preserves English. Commit cell ed
 - 내 수정만 lists only your edits, including hidden words.
 - 공용 값으로 되돌리기 drops your edit of a word.
 
+## Sending Changed Words
+
+After your first change the panel asks once whether to send changed words to the developer. 보내기 sends words already changed and later changes; 안 함 sends nothing. Change the choice any time under 고친 단어 보내기. Turning it off also asks the server to delete what was sent. See [Data Handling](30-data-handling.md).
+
 ## Developer And Feedback
 
 Select 개발자에 대해 to open the developer introduction in a new tab. Select 피드백 to write and send feedback in a popup within the side panel. No account is needed; set a password to edit or delete the comment later. Feedback appears in the site's public comments with the app name. To suggest a word for the public dictionary, send it as feedback. If sending fails, the draft stays in the popup.

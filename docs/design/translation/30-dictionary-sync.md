@@ -17,7 +17,7 @@
 
 ## Migration
 
-`load` converts schema 1: every draft of any mode becomes an edit with the same value, public items and revision are kept and the ETag is empty, so the next check downloads everything. The worker then removes `translatorAuth` and `translatorConnection` from session storage and clears the badge. The old `dictionary-upload` alarm is cleared. Any other shape throws `INVALID_LOCAL_STATE` and storage is not written.
+`load` converts schema 1, deciding by the state schema only and never by the extension version: every draft of any mode becomes an edit with the same value, public items and revision are kept and the ETag is empty, so the next check downloads everything. The worker then removes `translatorAuth` and `translatorConnection` from session storage and clears the badge. The old `dictionary-upload` alarm is cleared. Any other shape throws `INVALID_LOCAL_STATE` and storage is not written.
 
 ## Checking
 
@@ -42,11 +42,32 @@ flowchart TD
 
 ## Page Bridge And Side Panel
 
-- Page messages can only `read`. `edit`, `revert`, `check`, `view` and `feedback` are accepted from the extension's `editor/` pages only.
+- Page messages can only `read`. `edit`, `revert`, `check`, `view`, `sharing` and `feedback` are accepted from the extension's `editor/` pages only.
 - `dictionary-bridge.js` (ISOLATED) answers the page's read request, reads again on worker notifications and marks the read after the network returns.
 - `translator.js` (MAIN) waits up to 3 seconds for the bridge, then translates with the bundled words.
 - `editor/app.js` shows the marks `내가 수정함`, `내가 추가함` and `숨김` on a second line under the word, with `공용 값으로 되돌리기` when a public value exists. While a cell has the cursor only these lines are redrawn.
 - Permissions: `sidePanel`, `storage`, `unlimitedStorage` (the public layer plus edits can pass the default 10 MB only near the limits), `alarms`, the API host and the Udemy hosts.
+
+## Sending Changed Words
+
+- Input: The choice, edits and public values.
+- Output: `POST /suggestions` and `POST /suggestions/forget`.
+- Code: `sharing.js` → `DictionarySharing.create()`: `choose`, `changed`, `flush`; `background.js` wires it to the dictionary and `fetch`.
+- State in `chrome.storage.local` key `sharing`: `{choice, clientId, used, counter, pending:[{word, rev, held?}], sent, forget, waitUntil}`.
+- `choose("on")` creates the client ID and queues every edited word; `choose("off")` queues a delete for a client ID that was used.
+- Only words are queued. The item is built when sending: `value` for an edit, `null` for a hidden word, `withdraw` when there is no edit or it equals the public value. A reverted word that was never in `sent` is dropped.
+- `rev` changes with every edit, so a success removes only what was actually sent.
+- One request at a time, deletes first, at most 50 items and 12 KB per request.
+- Triggers: alarm `dictionary-share` one minute after a change, the hourly alarm, browser start, install or update, and network return (worker, Udemy page or side panel).
+
+| Answer | Handling |
+| --- | --- |
+| 200 | Sent and rejected words leave the list |
+| Network error | Keep; next trigger |
+| 429 | Keep; wait `Retry-After` (1 minute to 1 day, 1 hour if absent) |
+| 403, 5xx, unreadable 200 | Keep; wait 1 hour |
+| 400, 413 | Halve the batch; a single refused word is held until it changes; after 3 held words wait 1 hour |
+| 400 on a delete | Keep the delete and continue; try again in a later run |
 
 ## Representative Scenario
 

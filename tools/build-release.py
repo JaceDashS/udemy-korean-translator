@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
 FILES = {
-    "manifest.json", "sync-core.js", "editor/app.js", "editor/term-files.js",
+    "manifest.json", "sync-core.js", "sharing.js", "editor/app.js", "editor/term-files.js",
     MANIFEST["background"]["service_worker"], MANIFEST["side_panel"]["default_path"],
     *MANIFEST["icons"].values(), *MANIFEST["action"]["default_icon"].values(),
     *(script for entry in MANIFEST["content_scripts"] for script in entry["js"]),

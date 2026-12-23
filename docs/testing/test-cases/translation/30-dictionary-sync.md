@@ -86,6 +86,13 @@
 - **Result** — FORBIDDEN and nothing changes.
 - **Test** — `tests/background.test.js` → "page senders".
 
+## Lower Version Number
+
+- **Input** — A 3.x development install with schema 1 state, updated to 0.1.0.
+- **Steps** — Fire the update event with previous version 3.1.4.
+- **Result** — The state migrates by its schema and every word remains.
+- **Test** — `tests/background.test.js` → "version number goes down".
+
 ## Upgrade From Version 3
 
 - **Input** — Schema 1 with one pending, one conflicted and one local-only word, and account data.
@@ -106,6 +113,118 @@
 - **Steps** — Send; then receive RATE_LIMITED.
 - **Result** — A POST without credentials; the draft stays on failure.
 - **Test** — `tests/background.test.js` → "feedback".
+
+## Nothing Before Agreement
+
+- **Input** — No answer, then 안 함.
+- **Steps** — Edit words and fire every trigger.
+- **Result** — No POST and no client ID.
+- **Test** — `tests/sharing.test.js` → "before the answer".
+
+## Earlier Edits After Agreement
+
+- **Input** — One changed word and one hidden word.
+- **Steps** — Agree and fire the alarm.
+- **Result** — One request with only clientId and items.
+- **Test** — `tests/sharing.test.js` → "earlier edits".
+
+## Offline Then Online
+
+- **Input** — A waiting word without a network.
+- **Steps** — Reconnect.
+- **Result** — The word is sent from the worker, a page or the panel trigger.
+- **Test** — `tests/sharing.test.js` → "network returns".
+
+## Restart With Waiting Words
+
+- **Input** — A waiting word.
+- **Steps** — Restart the worker and browser.
+- **Result** — It is sent with the same client ID.
+- **Test** — `tests/sharing.test.js` → "survive a worker restart".
+
+## Change During Request
+
+- **Input** — A request in flight.
+- **Steps** — Edit the same word.
+- **Result** — The new value is sent next.
+- **Test** — `tests/sharing.test.js` → "being sent goes out next".
+
+## Revert Before And After Sending
+
+- **Input** — Edits reverted before and after they were sent.
+- **Steps** — Fire the alarm.
+- **Result** — Nothing for unsent words; withdraw for sent words.
+- **Test** — `tests/sharing.test.js` → "reverting needs no request".
+
+## Equal To Public After Download
+
+- **Input** — An edit that a download made equal.
+- **Steps** — Agree and fire.
+- **Result** — Nothing is sent.
+- **Test** — `tests/sharing.test.js` → "download made equal".
+
+## Batches
+
+- **Input** — 120 words, or 40 very long Korean words.
+- **Steps** — Fire the alarm.
+- **Result** — At most 50 items and 12 KB per request and every word sent.
+- **Test** — `tests/sharing.test.js` → "batches".
+
+## Rejected Item
+
+- **Input** — A response naming a rejected word.
+- **Steps** — Fire twice.
+- **Result** — One request; the word is not repeated.
+- **Test** — `tests/sharing.test.js` → "rejected item".
+
+## Server Refusal
+
+- **Input** — 403, 429, 500 or 503.
+- **Steps** — Fire every trigger, then let the wait pass.
+- **Result** — Words stay, one request until the wait ends.
+- **Test** — `tests/sharing.test.js` → "keeps the words and waits".
+
+## Malformed Or Too Large
+
+- **Input** — 400 or 413 for one word or for every request.
+- **Steps** — Fire the alarm.
+- **Result** — Others are sent and the refused word is held; a run stops after 3 held words.
+- **Test** — `tests/sharing.test.js` → "splits the batch".
+
+## Turn Off And On Again
+
+- **Input** — Sent words, then off without a network.
+- **Steps** — Agree again and reconnect.
+- **Result** — The old client is deleted first; the new one has a new ID.
+- **Test** — `tests/sharing.test.js` → "turning it off deletes".
+
+## Turn Off During Request
+
+- **Input** — A request in flight.
+- **Steps** — Turn off.
+- **Result** — The delete follows that request.
+- **Test** — `tests/sharing.test.js` → "during a request asks to delete".
+
+## Editing While Sending Hangs
+
+- **Input** — A request that never answers.
+- **Steps** — Edit a word.
+- **Result** — The edit succeeds at once.
+- **Test** — `tests/sharing.test.js` → "never delays editing".
+
+## Page Cannot Change Choice
+
+- **Input** — An agreed user.
+- **Steps** — Send sharing from a Udemy page.
+- **Result** — FORBIDDEN and nothing about sharing in a read.
+- **Test** — `tests/sharing.test.js` → "neither see nor change".
+
+## Agreement Box And Setting
+
+- **Input** — The side panel at 320 and 480 pixels with a fake server.
+- **Steps** — Edit a word, reopen the panel, answer 안 함 or 보내기, then use the setting.
+- **Result** — The box appears after the first edit and survives reopening, never returns after an answer, the setting shows the choice, the one-minute alarm sends and turning off sends the delete.
+- **Verification** — The unpacked release archive in Playwright Chromium, 2026-12-24.
 
 ## Side Panel Editing
 
