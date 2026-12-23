@@ -36,15 +36,16 @@
   function status() {
     if (!model) return;
     const { state, user, canUpload } = model;
-    $("account").textContent = user ? `${user.username} · ${canUpload ? "등록 권한 있음" : "서버 등록 권한 없음"}` : "서버 업로드는 로그인 후 가능합니다. 로컬 편집은 로그인 없이 가능합니다.";
+    $("account").textContent = user ? `${user.username}${canUpload ? "" : " · 업로드 권한 없음"}` : "";
     $("loginForm").hidden = !!user;
     $("logout").hidden = !user;
     $("addTerm").disabled = false;
-    $("login").textContent = model.loginPending ? '로그인 창 다시 열기' : '사이트 계정으로 로그인';
-    $("syncInfo").textContent = state.initialized ? `마지막 수신 ${state.downloadedAt ? new Date(state.downloadedAt).toLocaleString() : ""}` : "최초 서버 동기화가 필요합니다.";
+    $("login").textContent = model.loginPending ? "로그인 창 다시 열기" : "로그인";
+    $("syncInfo").textContent = state.initialized ? "동기화됨" : "첫 동기화 필요";
+    $("syncInfo").title = state.downloadedAt ? `마지막 수신 ${new Date(state.downloadedAt).toLocaleString()}` : "";
     const pending = state.drafts.filter(draft => draft.mode === "pending").length;
     $("register").disabled = !state.initialized || !canUpload || !pending;
-    $("changes").textContent = `업로드 대기 ${pending}개 · 로컬 저장됨`;
+    $("changes").textContent = pending ? `대기 ${pending}개` : "";
     conflicts();
   }
 

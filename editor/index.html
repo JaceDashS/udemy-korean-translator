@@ -17,6 +17,7 @@
       --danger: #cf222e;
       --dup: #fff1e5;
       --ok: #1a7f37;
+      --table-min-height: 12rem;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -52,19 +53,23 @@
     }
     body {
       margin: 0;
-      padding: 12px 16px;
+      min-height: 100dvh;
+      height: 100dvh;
+      padding: 8px;
+      display: grid;
+      grid-template-rows: auto minmax(min-content, 1fr);
+      gap: 6px;
       background: var(--bg);
       color: var(--fg);
-      font: 14px/1.45 system-ui, "Malgun Gothic", sans-serif;
+      font: 13px/1.4 system-ui, "Malgun Gothic", sans-serif;
     }
-    h1 { font-size: 18px; margin: 0 12px 0 0; }
+    h1 { font-size: 16px; margin: 0; }
     a { color: var(--accent); }
     .muted { color: var(--muted); }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .row + .row { margin-top: 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; }
     input[type="text"], input[type="search"] {
       font: inherit;
-      padding: 6px 8px;
+      padding: 4px 6px;
       border: 1px solid var(--line);
       border-radius: 6px;
       background: var(--bg);
@@ -73,7 +78,7 @@
     }
     button {
       font: inherit;
-      padding: 6px 10px;
+      padding: 4px 7px;
       border: 1px solid var(--line);
       border-radius: 6px;
       background: var(--bg);
@@ -84,13 +89,17 @@
     button.danger { color: var(--danger); }
     button:disabled { opacity: .5; cursor: default; }
     .grid-wrap {
-      margin-top: 10px;
+      contain: size;
       overflow: auto;
-      max-height: calc(100vh - 200px);
+      min-height: var(--table-min-height);
+      min-width: 0;
       border: 1px solid var(--line);
       border-radius: 6px;
     }
-    table { border-collapse: collapse; }
+    table { width: 100%; min-width: 16rem; table-layout: fixed; border-collapse: collapse; }
+    th:first-child { width: 2.5rem; }
+    th:nth-child(4) { width: 4.25rem; }
+    th:last-child { width: 3rem; }
     thead th {
       position: sticky;
       top: 0;
@@ -98,7 +107,7 @@
       background: var(--head);
       text-align: left;
       font-weight: 600;
-      padding: 6px 8px;
+      padding: 4px 5px;
       border: 1px solid var(--line);
       white-space: nowrap;
       user-select: none;
@@ -110,7 +119,7 @@
       background: var(--head);
       color: var(--muted);
       text-align: right;
-      padding: 0 8px;
+      padding: 0 4px;
       width: 1%;
       white-space: nowrap;
       user-select: none;
@@ -122,7 +131,7 @@
       width: 100%;
       border: 0;
       border-radius: 0;
-      padding: 6px 8px;
+      padding: 4px 5px;
       background: transparent;
       color: inherit;
       font: inherit;
@@ -132,61 +141,65 @@
     td button.remove { border: 0; padding: 4px 8px; color: var(--danger); background: transparent; }
     tr.invalid td input[type="text"].word { color: var(--danger); }
     tr.dup td { background: var(--dup); }
-    /* Use only the width the content needs. */
-    .grid-wrap { width: max-content; max-width: 100%; }
-    .add-term { width: fit-content; max-width: 100%; }
-    /* Two columns: controls on the left, the term table on the right. */
-    .layout { display: flex; flex-direction: column; gap: 12px; }
-    .side { display: flex; flex-direction: column; gap: 8px; }
-    .side .row + .row { margin-top: 0; }
-    .side #search, .side .add-term { width: 100%; max-width: none; }
-    .side #newWord, .side #newMeaning { width: 100%; flex: 1 1 100%; }
-    .main { min-width: 0; }
-    .main .grid-wrap { max-height: calc(100vh - 170px); }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: minmax(0, 1fr); }
-      .main .grid-wrap { max-height: 60vh; }
-    }
-    table { width: max-content; }
-    td input.word { width: 240px; }
-    td input.meaning { width: 300px; }
-    #newWord { width: 240px; }
-    #newMeaning { width: 300px; }
-    .add-term { margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--head); }
-    .add-term input[type="text"] { flex: 0 0 auto; }
+    .layout, .main { display: grid; min-width: 0; gap: 6px; }
+    .layout { grid-template-rows: auto minmax(min-content, 1fr); }
+    .main { grid-template-rows: auto minmax(var(--table-min-height), 1fr); }
+    .side { display: grid; gap: 5px; min-width: 0; }
+    .side #search { flex: 1 1 9rem; }
+    .add-term { padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--head); }
+    .add-term input[type="text"] { flex: 1 1 7rem; }
     .add-term label { display: inline-flex; gap: 4px; align-items: center; }
     .pager select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
-    .status { min-height: 1.5em; margin-top: 8px; }
+    .status:empty, #account:empty { display: none; }
     .status.ok { color: var(--ok); }
     .status.error { color: var(--danger); }
     .problem { color: var(--danger); }
     .helper.ok { color: var(--ok); }
     .helper.off { color: var(--danger); }
     button.link { border: 0; padding: 0; background: none; color: var(--accent); text-decoration: underline; }
-    @media (max-width: 480px) {
-      body { padding: 10px; }
-      .grid-wrap { max-height: calc(100vh - 260px); }
+    .header-links { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+    .help { position: relative; margin-inline-start: auto; }
+    .help button { width: 1.65rem; height: 1.65rem; padding: 0; border-radius: 50%; }
+    .help-text {
+      position: absolute; z-index: 3; inset-inline-end: 0; inset-block-start: 100%;
+      width: min(21rem, calc(100vw - 16px)); padding: 8px;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+      box-shadow: 0 3px 12px #0003; visibility: hidden;
     }
+    .help:hover .help-text, .help:focus-within .help-text { visibility: visible; }
+    .help-text ul { margin: 0; padding-inline-start: 1.1rem; }
+    .extra { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .extra > details[open] { flex-basis: 100%; }
   </style>
 </head>
 <body>
   <header class="row">
     <h1>Dictionary Editor</h1>
-    <span class="muted">단어 한 행 = 단어 1개. 뜻은 비워둘 수 있습니다(비우면 영어 그대로).</span>
+    <div class="header-links">
+      <a href="https://jace-s.com/about" target="_blank" rel="noopener noreferrer">개발자에 대해</a>
+    </div>
+    <div class="help">
+      <button type="button" aria-label="단어장 도움말" aria-describedby="dictionaryHelp">?</button>
+      <div id="dictionaryHelp" class="help-text" role="tooltip">
+        <ul>
+          <li>한 행에 단어 하나를 입력하세요. 뜻을 비우면 영어 표기를 유지합니다.</li>
+          <li>대소문자 구분을 켜면 등록한 표기와 정확히 일치할 때만 적용합니다.</li>
+          <li>로컬 편집은 로그인 없이 할 수 있습니다. 업로드에는 사이트 계정과 등록 권한이 필요합니다.</li>
+          <li>엑셀에서 단어, 뜻, 대소문자 구분(Y) 순서로 여러 행을 붙여넣을 수 있습니다. Enter는 아래 칸으로 이동합니다.</li>
+        </ul>
+      </div>
+    </div>
   </header>
 
   <div class="layout">
   <aside class="side">
   <div class="row">
-    <button id="reload" type="button">최신 단어장 받기</button>
+    <button id="reload" type="button">동기화</button>
     <span class="muted" id="syncInfo"></span>
-  </div>
-  <div id="loginForm" class="row">
-    <button id="login" type="button">사이트 계정으로 로그인</button>
-    <span class="muted">Google 등 기존 사이트 로그인 방식을 사용할 수 있습니다.</span>
-  </div>
-  <div class="row">
+    <span id="loginForm"><button id="login" type="button">로그인</button></span>
     <span id="account"></span><button id="logout" type="button" hidden>로그아웃</button>
+    <button id="register" class="primary" type="button" disabled>업로드</button>
+    <span class="muted" id="changes"></span>
   </div>
 
   <div class="row">
@@ -196,16 +209,12 @@
   </div>
 
   <div class="row add-term" role="group" aria-label="단어 추가">
-    <input id="newWord" type="text" placeholder="단어 (필수, 예: private subnet)" autocomplete="off">
-    <input id="newMeaning" type="text" placeholder="뜻 (선택, 예: 프라이빗 서브넷)" autocomplete="off">
+    <input id="newWord" type="text" placeholder="단어" aria-label="새 단어" autocomplete="off">
+    <input id="newMeaning" type="text" placeholder="뜻 (선택)" aria-label="새 단어 뜻 (선택)" autocomplete="off">
     <label><input id="newExact" type="checkbox"> 대소문자 구분</label>
     <button id="addTerm" class="primary" type="button">추가</button>
   </div>
 
-  <div class="row">
-    <button id="register" class="primary" type="button" disabled>업로드</button>
-    <span class="muted" id="changes"></span>
-  </div>
   <div class="status" id="status" role="status"></div>
   <dialog id="uploadDialog" aria-labelledby="uploadTitle">
     <h2 id="uploadTitle">업로드할 단어</h2>
@@ -215,12 +224,10 @@
     <button id="confirmUpload" class="primary" type="button">선택한 단어 업로드</button>
     <form method="dialog" style="display:inline"><button type="submit">취소</button></form>
   </dialog>
-  <section aria-labelledby="conflictTitle"><h2 id="conflictTitle">충돌 <span id="conflictCount">0</span>개</h2><div id="conflicts"></div></section>
-  <details><summary>로컬에만 유지한 항목</summary><div id="localOnly"></div></details>
-  <p class="muted">
-    엑셀에서 행을 복사해 단어 칸에 붙여넣으면 여러 행이 한 번에 추가됩니다.
-    열 순서는 <b>단어 · 뜻 · 대소문자구분(Y)</b>입니다. Enter는 아래 칸으로 이동합니다.
-  </p>
+  <div class="extra">
+    <details><summary>충돌 <span id="conflictCount">0</span>개</summary><div id="conflicts"></div></details>
+    <details><summary>로컬에만 유지한 항목</summary><div id="localOnly"></div></details>
+  </div>
   </aside>
 
   <section class="main">
@@ -239,14 +246,14 @@
     </label>
   </div>
 
-  <div class="grid-wrap" id="grid">
+  <div class="grid-wrap" id="grid" role="region" aria-label="단어 목록" tabindex="0">
     <table>
       <thead>
         <tr>
           <th></th>
           <th class="sortable" data-key="word">단어 <span class="arrow"></span></th>
           <th class="sortable" data-key="meaning">뜻 <span class="arrow"></span></th>
-          <th class="sortable" data-key="exact">대소문자 구분 <span class="arrow"></span></th>
+          <th class="sortable" data-key="exact" title="대소문자 구분">대소문자 <span class="arrow"></span></th>
           <th></th>
         </tr>
       </thead>

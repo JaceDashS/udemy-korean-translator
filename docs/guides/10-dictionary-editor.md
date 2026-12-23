@@ -2,19 +2,25 @@
 
 ## Initial Download
 
-Open the side panel and select 최신 단어장 받기. One successful server download is required before first use. Afterwards the dictionary works offline when the Chrome translation model is also available.
+Open the side panel and select 동기화. One successful server download is required before first use. Afterwards the dictionary works offline when the Chrome translation model is also available.
+
+The dictionary table fills the space beneath the controls. If the panel is too short to fit the controls and the table's minimum height, scroll the panel to reach them. Hover over or focus the question mark for term, matching, upload and paste instructions.
 
 ## Local Editing And Upload
 
 Add a word and optional meaning. Empty meaning preserves English. Commit cell edits with Enter or by leaving the cell; saved changes apply locally immediately.
 
-Select 사이트 계정으로 로그인. Existing website login, including Google, is reused. Upload requires the new-word upload grant or dictionary management access. Browser restart may require connecting again and preserves terms. Signed-out users can add local terms.
+Select 로그인. Existing website login, including Google, is reused. Upload requires the new-word upload grant or dictionary management access. Browser restart may require connecting again and preserves terms. Signed-out users can add local terms.
 
 Select 업로드, clear the checkboxes for words you want to keep local and confirm. Local-only revisions stay excluded until edited or explicitly marked for sharing again.
 
 ## Conflicts
 
 Expand a conflicted word to compare the local and public meanings. Fetch the latest public value if needed. Select 공개본 수정 검토 요청 or 로컬만 유지. Other selected uploads continue.
+
+## Developer
+
+Select 개발자에 대해 to open the developer introduction in a new tab.
 
 ## Example Scenario
 
