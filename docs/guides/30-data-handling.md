@@ -17,7 +17,9 @@ These are the only requests to api.jace-s.com.
 
 As with any web request, the server receives the IP address and browser headers, and its request logging applies. Chrome itself downloads the translation models. 개발자에 대해 opens a website in a new tab.
 
-Feedback becomes a public comment with the app name. The server stores the comment password as a hash and the extension clears the password field when the popup closes. ## Changed Words
+Feedback becomes a public comment with the app name. The server stores the comment password as a hash and the extension clears the password field when the popup closes.
+
+## Changed Words
 
 Sending is off until you answer 보내기 in the side panel or turn the setting on. Words changed before and after that are both sent. The developer reads them and may publish them in the public dictionary. No account, course or page address, browsing data, or version or device detail is in the body. The client ID is created when you agree and a new one after each new agreement. The server stores only its SHA-256 hash and does not store the IP address with a suggestion. Turning it off stops sending at once and asks the server to delete what was sent; offline, that request waits. Removing the extension removes the client ID, so turn sending off first if you want the sent words deleted. Privacy policy: https://jace-s.com/udemy-translator/privacy
 
