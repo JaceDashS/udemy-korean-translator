@@ -147,13 +147,13 @@
     if (!translator) throw new Error("The translator is not ready.");
     if (!dictionary) return translator.translate(source);
 
-    const { text, terms, meanings } = dictionary.protect(source);
+    const { text, terms, meanings, spellings } = dictionary.protect(source);
     if (!terms.length) return translator.translate(source);
 
-    const restored = dictionary.restore(await translator.translate(text), terms, meanings);
+    const restored = dictionary.restore(await translator.translate(text), terms, meanings, spellings);
     if (restored !== null) return restored;
 
-    return translator.translate(source);
+    return dictionary.canonicalize(await translator.translate(source));
   }
 
   // Same text, same promise: the quiz and the captions share the results.

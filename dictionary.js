@@ -33,7 +33,8 @@
   const isAcronym = term => !/[a-z]/.test(term);
 
   // Lookups ignore case and collapse whitespace.
-  const normalize = text => text.trim().toLowerCase().replace(/\s+/g, " ");
+  const collapse = text => text.trim().replace(/\s+/g, " ");
+  const normalize = text => collapse(text).toLowerCase();
 
   // One regex for all terms, longest first, so "IAM role" wins over "IAM"
   // and "AWS Lambda function" over "AWS Lambda". Case-insensitive terms use
@@ -82,8 +83,8 @@
   }
 
   let termRegex = null;
-  let exactMeaning = new Map();
-  let normalizedMeaning = new Map();
+  let spelledRows = new Map();
+  let foldedRows = new Map();
   let size = 0;
 
   /**
@@ -93,14 +94,17 @@
   function configure(rows = bundledRows()) {
     const terms = normalizeRows(rows);
     const entries = new Map();
-    exactMeaning = new Map();
-    normalizedMeaning = new Map();
+    spelledRows = new Map();
+    foldedRows = new Map();
 
     for (const { word, exact, meaning } of terms) {
-      entries.set(word, exact || isAcronym(word));
-      if (meaning) {
-        exactMeaning.set(word, meaning);
-        normalizedMeaning.set(normalize(word), meaning);
+      const sensitive = exact || isAcronym(word);
+      const row = { word, meaning, sensitive };
+      entries.set(word, sensitive);
+      spelledRows.set(collapse(word), row);
+      if (!sensitive) {
+        const key = normalize(word);
+        foldedRows.set(key, foldedRows.has(key) ? null : row);
       }
     }
 
@@ -108,13 +112,25 @@
     size = entries.size;
   }
 
-  // "subnets" finds the meaning of "subnet" when the plural itself is not listed.
-  function meaningFor(surface) {
-    const exact = exactMeaning.get(surface.trim());
-    if (exact) return exact;
+  function resolveTerm(surface) {
+    const row = spelledRows.get(collapse(surface)) ?? foldedRows.get(normalize(surface));
+    if (row) return { row, base: surface, suffix: "" };
+    for (const pattern of [/es$/i, /s$/i]) {
+      const suffix = surface.match(pattern)?.[0];
+      if (!suffix) continue;
+      const base = surface.slice(0, -suffix.length);
+      const exact = spelledRows.get(collapse(base));
+      const plural = exact && (!exact.sensitive || suffix === suffix.toLowerCase())
+        ? exact : foldedRows.get(normalize(base));
+      if (plural) return { row: plural, base, suffix };
+    }
+  }
 
-    const key = normalize(surface);
-    return normalizedMeaning.get(key) ?? normalizedMeaning.get(key.replace(/es$|s$/, ""));
+  function spellingFor(surface, resolved) {
+    if (!resolved || resolved.row.meaning || resolved.row.sensitive) return surface;
+    const parts = collapse(resolved.row.word).split(" ");
+    let i = 0;
+    return resolved.base.replace(/\S+/g, () => parts[i++]) + resolved.suffix;
   }
 
   configure();
@@ -122,32 +138,36 @@
   /**
    * Replace dictionary terms with [[n]] placeholders.
    * Returns { text, terms, meanings } where terms[n] is the original surface text
-   * and meanings[n] is the Korean meaning (undefined for terms kept in English).
+   * and meanings[n] is the Korean meaning. spellings[n] is the replacement
+   * for terms kept in English when the match ignores case.
    */
   function protect(source) {
     const terms = [];
     const meanings = [];
+    const spellings = [];
     if (!source || /\[\[\s*\d+\s*\]\]/.test(source)) {
-      return { text: source || "", terms, meanings };
+      return { text: source || "", terms, meanings, spellings };
     }
 
-    if (!termRegex) return { text: source, terms, meanings };
+    if (!termRegex) return { text: source, terms, meanings, spellings };
 
     const text = source.replace(termRegex, match => {
       terms.push(match);
-      meanings.push(meaningFor(match));
+      const resolved = resolveTerm(match);
+      meanings.push(resolved?.row.meaning || undefined);
+      spellings.push(spellingFor(match, resolved));
       return `[[${terms.length - 1}]]`;
     });
 
-    return { text, terms, meanings };
+    return { text, terms, meanings, spellings };
   }
 
   /**
    * Put the terms back: a term with a meaning becomes its meaning, a kept term
-   * its English text. Returns null when any placeholder was lost, so the caller
+   * its registered English spelling. Returns null when any placeholder was lost, so the caller
    * can fall back to a plain translation.
    */
-  function restore(translated, terms, meanings = []) {
+  function restore(translated, terms, meanings = [], spellings = []) {
     if (!terms.length) return translated;
 
     const seen = new Set();
@@ -155,15 +175,20 @@
       const index = Number(n);
       if (index >= terms.length) return match;
       seen.add(index);
-      return meanings[index] || terms[index];
+      return meanings[index] || spellings[index] || terms[index];
     });
 
     return seen.size === terms.length ? restored : null;
   }
 
+  function canonicalize(text) {
+    return termRegex ? text.replace(termRegex, match => spellingFor(match, resolveTerm(match))) : text;
+  }
+
   root.__udemyQuizTranslatorDictionary = {
     protect,
     restore,
+    canonicalize,
     configure,
     bundledRows,
     normalizeRows,

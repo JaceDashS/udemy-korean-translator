@@ -164,6 +164,30 @@ test("an exact term matches only the given casing", () => {
   }
 });
 
+test("case-insensitive matches use the registered spelling", () => {
+  const { configure, canonicalize } = window.__udemyQuizTranslatorDictionary;
+  configure([{ word: "SysOps" }, { word: "Auto Scaling group" }]);
+  try {
+    const { terms, meanings, spellings } = protect("SYSOPS, sysops, Auto\nSCALING groups.");
+    assert.equal(restore("[[0]], [[1]], [[2]]", terms, meanings, spellings), "SysOps, SysOps, Auto\nScaling groups");
+    assert.equal(canonicalize("비교 SYSOPS와 sysops"), "비교 SysOps와 SysOps");
+  } finally {
+    configure();
+  }
+});
+
+test("a separately registered exact spelling retains its own meaning", () => {
+  const { configure } = window.__udemyQuizTranslatorDictionary;
+  configure([{ word: "SysOps" }, { word: "SYSOPS", exact: true, meaning: "별도 뜻" }]);
+  try {
+    const { terms, meanings, spellings } = protect("SYSOPS, sysops, SysOps.");
+    assert.deepEqual(meanings, ["별도 뜻", undefined, undefined]);
+    assert.equal(restore("[[0]], [[1]], [[2]]", terms, meanings, spellings), "별도 뜻, SysOps, SysOps");
+  } finally {
+    configure();
+  }
+});
+
 test("duplicate words are merged and keep the meaning", () => {
   const { configure, normalizeRows } = window.__udemyQuizTranslatorDictionary;
   assert.deepEqual(

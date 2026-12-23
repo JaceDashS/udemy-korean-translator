@@ -1,7 +1,7 @@
 # Dictionary
 
 ## Requirements
-- Developer terms listed in the dictionary stay in English in the Korean translation, exactly as written in the source (casing and plural kept)
+- Terms kept in English use the registered spelling for case-insensitive matches. Exact matches retain the source spelling. Plural suffixes are retained.
 - Scope: Claude / Anthropic, the CCAR-F exam domains (agentic architecture, tool design and MCP, Claude Code, prompt engineering, context management), AWS services, AWS concepts, and general development terms
 - Technical words that appear in exam text, such as "deterministic" and "session", stay in English; ordinary English words ("continue", "summary", "attention") are still translated
 - The longest matching term wins ("AWS Lambda function" over "AWS Lambda")
