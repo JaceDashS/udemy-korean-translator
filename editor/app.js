@@ -46,6 +46,7 @@
     const pending = state.drafts.filter(draft => draft.mode === "pending").length;
     $("register").disabled = !state.initialized || !canUpload || !pending;
     $("changes").textContent = pending ? `대기 ${pending}개` : "";
+    if ($("feedbackDialog").open) updateFeedbackAuthor();
     conflicts();
   }
 
@@ -96,6 +97,55 @@
   function formatTerm(term) {
     if (!term) return "공개하지 않음";
     return (term.meaning || "영어 그대로") + (term.exact ? " · 대소문자 구분" : "");
+  }
+
+  function updateFeedbackAuthor() {
+    const user = model?.user;
+    $("feedbackAuthor").hidden = !user;
+    $("feedbackAuthor").textContent = user ? `${user.username} 계정으로 작성` : "";
+    $("feedbackGuest").hidden = !!user;
+    $("feedbackPassword").required = !user;
+    if (user) $("feedbackPassword").value = "";
+  }
+
+  async function submitFeedback(event) {
+    event.preventDefault();
+    const submit = $("sendFeedback");
+    if (submit.disabled) return;
+    const content = $("feedbackContent").value.trim();
+    const user = model?.user;
+    const password = user ? undefined : $("feedbackPassword").value;
+    const status = $("feedbackStatus");
+    status.textContent = "";
+    if (!content) { status.textContent = "피드백 내용을 입력해 주세요."; return; }
+    if (!user && (!password.trim() || new TextEncoder().encode(password).length > 72)) {
+      status.textContent = "수정·삭제용 비밀번호를 입력해 주세요. 영문 기준 최대 72자입니다.";
+      return;
+    }
+
+    const close = $("closeFeedback");
+    const text = $("feedbackContent");
+    const passwordInput = $("feedbackPassword");
+    submit.disabled = close.disabled = text.readOnly = passwordInput.readOnly = true;
+    submit.textContent = "보내는 중…";
+    try {
+      await send("feedback", { content, userId: user?.id ?? null, userPassword: password });
+      $("feedbackForm").reset();
+      $("feedbackDialog").close();
+      say("피드백을 보냈습니다.");
+    } catch (error) {
+      if (error.message === "UNAUTHENTICATED" || error.message === "FEEDBACK_ACCOUNT_CHANGED") {
+        try { await refresh(); } catch { /* Keep the draft if session refresh is unavailable. */ }
+        status.textContent = "로그인 상태가 바뀌었습니다. 작성자 정보를 확인한 뒤 다시 보내 주세요.";
+      } else if (error.message === "RATE_LIMITED") {
+        status.textContent = "피드백을 잠시 후 다시 보내 주세요.";
+      } else {
+        status.textContent = "피드백을 보내지 못했습니다. 내용을 확인하고 다시 시도해 주세요.";
+      }
+    } finally {
+      submit.disabled = close.disabled = text.readOnly = passwordInput.readOnly = false;
+      submit.textContent = "보내기";
+    }
   }
 
   function updateUploadSelection() {
@@ -235,6 +285,17 @@
     page = 1;
   }
 
+  $("openFeedback").addEventListener("click", () => {
+    updateFeedbackAuthor();
+    $("feedbackDialog").showModal();
+  });
+  $("feedbackForm").addEventListener("submit", submitFeedback);
+  $("closeFeedback").addEventListener("click", () => $("feedbackDialog").close());
+  $("feedbackDialog").addEventListener("cancel", event => { if ($("sendFeedback").disabled) event.preventDefault(); });
+  $("feedbackDialog").addEventListener("close", () => {
+    $("feedbackPassword").value = "";
+    $("feedbackStatus").textContent = "";
+  });
   $("login").addEventListener("click", () => perform(() => send("login")));
   $("logout").addEventListener("click", () => perform(() => send("logout")));
   $("reload").addEventListener("click", () => perform(() => send("download")));

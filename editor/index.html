@@ -170,6 +170,32 @@
     .help-text ul { margin: 0; padding-inline-start: 1.1rem; }
     .extra { display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .extra > details[open] { flex-basis: 100%; }
+    #feedbackDialog {
+      width: min(24rem, calc(100% - 16px));
+      max-height: calc(100dvh - 16px);
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    #feedbackDialog::backdrop { background: #0007; }
+    #feedbackDialog h2 { font-size: 16px; margin: 0; }
+    #feedbackForm { display: grid; gap: 8px; }
+    #feedbackForm p { margin: 0; }
+    #feedbackForm label { display: block; }
+    #feedbackForm textarea, #feedbackForm input {
+      display: block;
+      width: 100%;
+      margin-top: 3px;
+      padding: 4px 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font: inherit;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    #feedbackForm textarea { resize: vertical; }
   </style>
 </head>
 <body>
@@ -177,6 +203,7 @@
     <h1>Dictionary Editor</h1>
     <div class="header-links">
       <a href="https://jace-s.com/about" target="_blank" rel="noopener noreferrer">개발자에 대해</a>
+      <button class="link" id="openFeedback" type="button" aria-haspopup="dialog">피드백</button>
     </div>
     <div class="help">
       <button type="button" aria-label="단어장 도움말" aria-describedby="dictionaryHelp">?</button>
@@ -190,6 +217,25 @@
       </div>
     </div>
   </header>
+
+  <dialog id="feedbackDialog" aria-labelledby="feedbackTitle" aria-describedby="feedbackNotice">
+    <form id="feedbackForm">
+      <h2 id="feedbackTitle">피드백</h2>
+      <p class="muted" id="feedbackNotice">보낸 내용은 사이트 댓글에 이 앱 이름과 함께 공개됩니다.</p>
+      <p id="feedbackAuthor" hidden></p>
+      <label>내용
+        <textarea id="feedbackContent" rows="4" maxlength="2000" required autofocus></textarea>
+      </label>
+      <label id="feedbackGuest">댓글 수정·삭제용 비밀번호
+        <input id="feedbackPassword" type="password" autocomplete="new-password" maxlength="72">
+      </label>
+      <p id="feedbackStatus" class="status error" role="status"></p>
+      <div class="row">
+        <button id="sendFeedback" type="submit" class="primary">보내기</button>
+        <button id="closeFeedback" type="button">닫기</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="layout">
   <aside class="side">

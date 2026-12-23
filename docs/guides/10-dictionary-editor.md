@@ -18,9 +18,9 @@ Select 업로드, clear the checkboxes for words you want to keep local and conf
 
 Expand a conflicted word to compare the local and public meanings. Fetch the latest public value if needed. Select 공개본 수정 검토 요청 or 로컬만 유지. Other selected uploads continue.
 
-## Developer
+## Developer And Feedback
 
-Select 개발자에 대해 to open the developer introduction in a new tab.
+Select 개발자에 대해 to open the developer introduction in a new tab. Select 피드백 to write and send feedback in a popup within the side panel. Members post with their connected account. Guests set a password to edit or delete the comment later. Feedback appears in the site's public comments with the app name. If sending fails, the draft stays in the popup.
 
 ## Example Scenario
 

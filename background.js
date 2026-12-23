@@ -200,6 +200,11 @@ async function editorAction(message) {
     return view();
   }
   if (message.action === "login") return login();
+  if (message.action === "feedback") {
+    const credentials = await auth();
+    if (message.userId !== (credentials?.user?.id ?? null)) throw new Error("FEEDBACK_ACCOUNT_CHANGED");
+    return call("/feedback", { content: message.content, userPassword: message.userPassword }, credentials);
+  }
   if (message.action === "logout") {
     const credentials = await auth();
     try { if (credentials) await call("/logout", {}, credentials); }
