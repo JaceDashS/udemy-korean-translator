@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -13,15 +14,7 @@ FILES = {
 }
 
 
-def build():
-    output = ROOT / "dist" / f"korean-translator-for-udemy-{MANIFEST['version']}.zip"
-    output.parent.mkdir(exist_ok=True)
-    payload = {}
-    for name in sorted(FILES):
-        data = (ROOT / name).read_bytes()
-        if Path(name).suffix in {".js", ".json", ".html"}:
-            data = data.replace(b"\r\n", b"\n")
-        payload[name] = data
+def write_zip(output, payload):
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for name, data in payload.items():
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
@@ -33,5 +26,22 @@ def build():
     print(f"{checksum}  {output}")
 
 
+def build(directory=ROOT / "dist"):
+    """Write the development ZIP and the store ZIP, which differs only in having no manifest key."""
+    directory.mkdir(parents=True, exist_ok=True)
+    payload = {}
+    for name in sorted(FILES):
+        data = (ROOT / name).read_bytes()
+        if Path(name).suffix in {".js", ".json", ".html"}:
+            data = data.replace(b"\r\n", b"\n")
+        payload[name] = data
+    base = f"korean-translator-for-udemy-{MANIFEST['version']}"
+    write_zip(directory / f"{base}.zip", payload)
+    # A new store item may be refused with a key, so the store assigns the ID on the first upload.
+    store = {key: value for key, value in MANIFEST.items() if key != "key"}
+    payload["manifest.json"] = (json.dumps(store, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    write_zip(directory / f"{base}-store.zip", payload)
+
+
 if __name__ == "__main__":
-    build()
+    build(*(Path(argument).resolve() for argument in sys.argv[1:2]))

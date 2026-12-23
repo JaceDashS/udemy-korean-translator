@@ -21,7 +21,7 @@ node --test tests/*.test.js
 python tools/build-release.py
 ```
 
-The build creates a ZIP and a SHA-256 checksum in `dist/`. It verifies the archive against the runtime source files after normalizing text line endings. Extract the ZIP and load the folder in Chrome for testing.
+The build creates two ZIPs with SHA-256 checksums in `dist/`: the development ZIP and a `-store` ZIP, which differs only by lacking the manifest `key`, for the first Chrome Web Store upload. It verifies the archive against the runtime source files after normalizing text line endings. Extract the ZIP and load the folder in Chrome for testing.
 
 - **Input** — A checkout whose manifest version is 0.1.0.
 - **Steps** — Run the tests and build command, then open the ZIP.
