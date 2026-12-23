@@ -2,7 +2,7 @@
 
 ## Automatic Start
 
-Startup first waits for initialized terms from the isolated bridge. An initialized offline device uses saved terms; first use stays gated until successful download. See [Dictionary Sync](30-dictionary-sync.md).
+Startup waits up to 3 seconds for the saved terms from the isolated bridge and then continues with the bundled words, so first use and offline use need no server. See [Dictionary Sync](30-dictionary-sync.md).
 - Input: Page load on a Udemy URL
 - Output: A ready `translator`, or a console message explaining why it did not start
 - Code: `translator.js` → `autoStart()`, `startOnFirstGesture()`, `start()`, `onReady()`

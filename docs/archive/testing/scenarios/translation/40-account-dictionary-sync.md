@@ -1,6 +1,6 @@
-# Dictionary Sync Scenarios
+> Archived 2026-12-24: sign-in, upload and conflicts were removed. Replaced by [Dictionary Sync Test Cases](../../../../testing/test-cases/translation/30-dictionary-sync.md).
 
-- Design: [Dictionary Sync](../../../design/translation/30-dictionary-sync.md)
+# Dictionary Sync Scenarios
 
 ## First Synchronization
 

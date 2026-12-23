@@ -35,11 +35,11 @@
 - Avoid: "translation" for this text
 
 ## Dictionary Branch
-- Definition: Legacy source branch retained for migration and older releases; version 3 uses the on premises service and local state.
+- Definition: Legacy source branch retained for migration and older releases; the extension does not read it.
 - Code: `tools/build-dictionary.js`.
 
 ## Editor
-- Definition: The side panel that saves local terms and optionally uploads them through the authenticated on premises service.
+- Definition: The side panel that edits the local dictionary and sends feedback.
 - Code: `editor/index.html`, `editor/app.js`
 - Avoid: "admin page"
 
@@ -47,18 +47,19 @@
 - Definition: The file of one dictionary term on the `dictionary` branch, `terms/<slug>-<hash>.json`. `dictionary.json` is built from all term files
 - Code: `fileName()`, `fileContent()` in `editor/term-files.js`; `tools/build-dictionary.js`
 
-## Conflict
-- Definition: A shared term cannot be applied directly against the current server state. The uploader can keep a local value or request review while other selected uploads continue.
-- Code: `sync-core.js` drafts, `editor/app.js` conflicts.
-- Avoid: calling different terms changed at the same time a conflict; those merge without one
+## Public Dictionary
+- Definition: The dictionary the developer manages on the website. The extension only downloads it. Bundled words stand in until the first download.
+- Code: `items` and `publicTerms()` in `sync-core.js`.
+- Avoid: "server dictionary", "shared dictionary"; in Korean "공용 단어장"
+
+## Local Edit
+- Definition: The user's own value for a word, or hiding it. It always takes priority over the public dictionary.
+- Code: `edits` in `sync-core.js`, `edit()`, `revert()`.
+- Avoid: "draft", "overlay"
 
 ## Local Dictionary
-- Definition: Persisted server terms and effective local overlays, usable offline after the first successful synchronization.
-- Code: `sync-core.js` effective, `background.js`.
-
-## Local Only Revision
-- Definition: A local term excluded from the upload list until edited or explicitly marked for sharing again.
-- Code: Draft mode local in `sync-core.js`.
+- Definition: The effective dictionary on this PC: the public dictionary with local edits applied.
+- Code: `effective()` in `sync-core.js`.
 
 ## Placeholder
 - Definition: A `[[n]]` token that replaces a dictionary term during translation

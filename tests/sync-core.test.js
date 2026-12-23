@@ -1,114 +1,115 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Sync = require("../sync-core.js");
-const term = meaning => ({ word: "course", meaning });
-const snapshot = (revision, meaning) => ({ version: 2, revision, items: [{ word: "course", revision, value: term(meaning) }] });
-const initialized = () => Sync.download(Sync.initial(), snapshot(1, "강의"));
 
-test("first synchronization is mandatory and invalid downloads never initialize", () => {
+const term = (meaning, word = "course") => ({ word, meaning });
+const snapshot = (revision, values) => ({ version: 2, revision,
+  items: Object.entries(values).map(([word, meaning]) => ({ word, revision,
+    value: meaning === null ? null : meaning ? { word, meaning } : { word } })) });
+const bundled = [{ word: "token" }, { word: "course" }];
+const downloaded = () => {
   const state = Sync.initial();
-  assert.equal(state.autoUpload, undefined);
-  Sync.edit(state, "new", { word: "new" });
-  assert.equal(Sync.effective(state)[0].word, 'new');
-  assert.throws(() => Sync.download(state, { version: 2, revision: 2, items: [{ word: "course", revision: 3, value: term("과정") }] }), /INVALID_DICTIONARY/);
-  assert.equal(state.initialized, false);
+  Sync.download(state, snapshot(1, { course: "강의", token: "" }), '"a"', bundled);
+  return state;
+};
+const meaningOf = (state, word = "course") => Sync.effective(state, bundled).find(row => row.word === word)?.meaning;
+
+test("bundled words are the public layer until the first download", () => {
+  const state = Sync.initial();
+  assert.deepEqual(Sync.effective(state, bundled), bundled);
+  Sync.edit(state, "token", null, bundled);
+  Sync.edit(state, "new", { word: "new" }, bundled);
+  assert.deepEqual(Sync.effective(state, bundled).map(row => row.word), ["course", "new"]);
 });
 
-test("local edits survive a restart and downloads preserve their original conflict baseline", () => {
-  const state = initialized();
-  Sync.edit(state, "course", term("과정"));
-  const restarted = JSON.parse(JSON.stringify(state));
-  Sync.download(restarted, snapshot(2, "강좌"));
-  assert.equal(Sync.effective(restarted)[0].meaning, "과정");
-  assert.equal(restarted.drafts[0].baseRevision, 1);
-  const before = JSON.stringify(restarted);
-  assert.throws(() => Sync.download(restarted, snapshot(1, "과거")), /OLDER_SERVER_DICTIONARY/);
-  assert.equal(JSON.stringify(restarted), before);
+test("a download replaces the public layer, counts differences and keeps edits", () => {
+  const state = downloaded();
+  Sync.edit(state, "course", term("과정"), bundled);
+  const counts = Sync.download(state, snapshot(2, { course: "강좌", token: null, agent: "" }), '"b"', bundled);
+  assert.deepEqual(counts, { added: 1, changed: 1, removed: 1 });
+  assert.equal(meaningOf(state), "과정");
+  assert.equal(state.etag, '"b"');
+  assert.deepEqual(state.edits, [{ word: "course", value: term("과정") }]);
 });
 
-test("conflicts pause one term and keep local prevents automatic resubmission", () => {
-  const state = initialized();
-  Sync.edit(state, "course", term("과정"));
-  Sync.edit(state, "other", { word: "other" });
-  const sent = Sync.clone(state.drafts[0]);
-  const server = { word: "course", revision: 2, value: term("강좌") };
-  Sync.accept(state, sent, { status: "conflict", item: server, conflict: { id: 7, word: "course", server, proposed: sent.value } }, "owner");
-  assert.equal(state.drafts[0].mode, "conflict");
-  assert.equal(state.drafts[1].mode, "pending");
-  state.drafts[0].resolution = { choice: "local" };
-  Sync.resolved(state, Sync.clone(state.drafts[0]), { status: "resolved", item: server, choice: "local" });
-  assert.equal(state.drafts[0].mode, "local");
-  assert.equal(state.drafts[0].conflict, undefined);
-  Sync.download(state, snapshot(3, "수업"));
-  assert.equal(Sync.effective(state).find(row => row.word === "course").meaning, "과정");
+test("an older or invalid download changes nothing", () => {
+  const state = downloaded();
+  Sync.download(state, snapshot(3, { course: "강좌" }), '"c"', bundled);
+  const before = JSON.stringify(state);
+  assert.throws(() => Sync.download(state, snapshot(2, { course: "과거" }), '"old"', bundled), /OLDER_SERVER_DICTIONARY/);
+  assert.throws(() => Sync.download(state, { version: 2, revision: 4, items: [{ word: "x", revision: 9, value: null }] }, '"x"', bundled), /INVALID_DICTIONARY/);
+  assert.equal(JSON.stringify(state), before);
 });
 
-test("an acknowledgement cannot erase a newer edit made during the request", () => {
-  const state = initialized();
-  Sync.edit(state, "course", term("과정"));
-  const sent = Sync.clone(state.drafts[0]);
-  Sync.edit(state, "course", term("수업"));
-  Sync.accept(state, sent, { status: "saved", item: { word: "course", revision: 2, value: sent.value } }, "owner");
-  assert.equal(Sync.effective(state)[0].meaning, "수업");
-  assert.equal(state.drafts[0].baseRevision, 2);
-  assert.notEqual(state.drafts[0].requestId, sent.requestId);
+test("an edit equal to the public value is not kept", () => {
+  const state = downloaded();
+  Sync.edit(state, "course", term("과정"), bundled);
+  Sync.edit(state, "course", term("강의"), bundled);
+  Sync.edit(state, "unknown", null, bundled);
+  Sync.edit(state, "new", { word: "new" }, bundled);
+  Sync.edit(state, "new", null, bundled);
+  assert.deepEqual(state.edits, []);
 });
 
-test("later remains paused without a permanently queued resolution request", () => {
-  const state = initialized();
-  Sync.edit(state, "course", term("과정"));
-  const draft = state.drafts[0];
-  draft.conflict = { ownerId: "owner" };
-  draft.mode = "conflict";
-  draft.resolution = { choice: "later" };
-  Sync.resolved(state, Sync.clone(draft), { status: "resolved", choice: "later", item: Sync.item(state, "course") });
-  assert.equal(draft.mode, "conflict");
-  assert.equal(draft.resolution, undefined);
+test("a kept edit that a download makes equal to the public value stays the user's value", () => {
+  const state = downloaded();
+  Sync.edit(state, "course", term("과정"), bundled);
+  Sync.edit(state, "token", null, bundled);
+  Sync.download(state, snapshot(2, { course: "과정", token: null }), '"b"', bundled);
+  assert.equal(state.edits.length, 2);
+  assert.equal(meaningOf(state), "과정");
+  Sync.download(state, snapshot(3, { course: "수업", token: "" }), '"c"', bundled);
+  assert.equal(meaningOf(state), "과정");
+  assert.equal(Sync.effective(state, bundled).some(row => row.word === "token"), false);
 });
 
-test("use server removes the local overlay and deleted terms remain absent", () => {
-  const state = initialized();
-  Sync.edit(state, "course", null);
-  assert.deepEqual(Sync.effective(state), []);
-  const draft = state.drafts[0];
-  draft.conflict = { ownerId: "owner" };
-  Sync.resolved(state, Sync.clone(draft), { status: "resolved", choice: "server", item: { word: "course", revision: 2, value: term("강좌") } });
-  assert.equal(state.drafts.length, 0);
-  assert.equal(Sync.effective(state)[0].meaning, "강좌");
+test("revert restores the public value", () => {
+  const state = downloaded();
+  Sync.edit(state, "course", null, bundled);
+  Sync.revert(state, "course");
+  assert.equal(meaningOf(state), "강의");
 });
 
-test("request retries preserve IDs and word identity safely includes prototype names and case variants", () => {
-  const state = initialized();
-  for (const word of ["SAM", "sam", "__proto__"]) Sync.edit(state, word, { word });
-  const restarted = Sync.clone(state);
-  assert.deepEqual(Sync.request(state.drafts[0]), Sync.request(restarted.drafts[0]));
-  assert.equal(Sync.effective(state).length, 4);
-  assert.throws(() => Sync.edit(state, "bad", { word: "bad", executable: "code" }), /INVALID_TERM/);
+test("over 10,000 combined terms a download keeps every edit and limits only the applied list", () => {
+  const state = Sync.initial();
+  for (const word of ["mine-1", "mine-2"]) Sync.edit(state, word, { word }, bundled);
+  const full = Object.fromEntries(Array.from({ length: 10000 }, (_, i) => [`w${i}`, ""]));
+  Sync.download(state, snapshot(1, full), '"full"', bundled);
+  const terms = Sync.effective(state, bundled);
+  assert.equal(terms.length, 10000);
+  assert.deepEqual(terms.slice(0, 2), [{ word: "mine-1" }, { word: "mine-2" }]);
+  assert.equal(state.edits.length, 2);
+  assert.equal(state.items.length, 10000);
+  assert.equal(Sync.omitted(state, bundled), 2);
+  assert.throws(() => Sync.edit(state, "mine-3", { word: "mine-3" }, bundled), /DICTIONARY_FULL/);
+  Sync.edit(state, "mine-1", term("내 뜻", "mine-1"), bundled);
+  Sync.edit(state, "w0", term("내 뜻", "w0"), bundled);
 });
 
-test("upload selection matches the exact checked local revision", () => {
-  const state = initialized();
-  Sync.edit(state, "course", term("과정"));
-  Sync.edit(state, "excluded", { word: "excluded" });
-  const selection = { word: "course", localRevision: state.drafts[0].localRevision };
-  assert.deepEqual(Sync.selectedDrafts(state, [selection]).map(draft => draft.word), ["course"]);
-  Sync.edit(state, "course", term("수업"));
-  assert.deepEqual(Sync.selectedDrafts(state, [selection]), []);
+test("terms are validated and prototype-like or case-variant words stay distinct", () => {
+  const state = downloaded();
+  for (const word of ["SAM", "sam", "__proto__"]) Sync.edit(state, word, { word }, bundled);
+  assert.equal(Sync.effective(Sync.clone(state), bundled).length, 5);
+  assert.throws(() => Sync.edit(state, "bad", { word: "bad", executable: "code" }, bundled), /INVALID_TERM/);
+  assert.throws(() => Sync.edit(state, "bad", { word: "x".repeat(201) }, bundled), /INVALID_TERM|WORD_MISMATCH/);
 });
 
-test("fetching a conflict and requesting review preserves the local value", () => {
-  const state = initialized();
-  Sync.edit(state, "course", term("과정"));
-  const sent = Sync.clone(state.drafts[0]);
-  const server = { word: "course", revision: 2, value: term("강좌") };
-  Sync.accept(state, sent, { status: "conflict", item: server, conflict: { id: 7, word: "course", server } }, "owner");
-  Sync.syncConflict(state, "course", 7, { word: "course", revision: 3, value: term("수업") });
-  const conflict = state.drafts[0];
-  assert.equal(conflict.conflict.synced, true);
-  assert.equal(conflict.conflict.server.revision, 3);
-  Sync.resolved(state, Sync.clone(conflict), { status: "resolved", choice: "review", item: Sync.item(state, "course") });
-  assert.equal(state.drafts[0].reviewRequested, true);
-  assert.equal(Sync.effective(state)[0].meaning, "과정");
-  Sync.download(state, snapshot(2, "이전 버전"));
-  assert.equal(Sync.item(state, "course").revision, 3);
+test("schema 1 drafts of every mode become edits", () => {
+  const state = Sync.load({ schema: 1, initialized: true, revision: 5, downloadedAt: "2026-01-01T00:00:00.000Z",
+    items: [{ word: "course", revision: 5, value: term("강의") }],
+    drafts: [
+      { word: "course", value: term("과정"), mode: "conflict", conflict: { id: 1 } },
+      { word: "a", value: { word: "a" }, mode: "pending" },
+      { word: "b", value: null, mode: "local" }
+    ] });
+  assert.equal(state.schema, 2);
+  assert.equal(state.etag, null);
+  assert.equal(state.revision, 5);
+  assert.deepEqual(state.edits, [{ word: "course", value: term("과정") }, { word: "a", value: { word: "a" } }, { word: "b", value: null }]);
+  assert.equal(state.items.length, 1);
+});
+
+test("unknown or unreadable states are rejected", () => {
+  for (const saved of [null, "text", {}, { schema: 3, items: [], edits: [] }, { schema: 2 }, { schema: 1, items: [], drafts: [{}] }])
+    assert.throws(() => Sync.load(saved), /INVALID_LOCAL_STATE/);
 });

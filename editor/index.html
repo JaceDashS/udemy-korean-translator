@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dictionary Editor</title>
+  <title>단어장</title>
   <style>
     [hidden] { display: none !important; }
     :root {
@@ -99,7 +99,7 @@
     table { width: 100%; min-width: 16rem; table-layout: fixed; border-collapse: collapse; }
     th:first-child { width: 2.5rem; }
     th:nth-child(4) { width: 4.25rem; }
-    th:last-child { width: 3rem; }
+    th:last-child { width: 3.5rem; }
     thead th {
       position: sticky;
       top: 0;
@@ -138,7 +138,11 @@
     }
     td input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--focus); }
     td input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
-    td button.remove { border: 0; padding: 4px 8px; color: var(--danger); background: transparent; }
+    td button.remove { border: 0; width: 100%; padding: 4px 2px; color: var(--danger); background: transparent; white-space: nowrap; }
+    tbody tr.note td:not(.rownum) { border-top: 0; padding: 0 5px 3px; font-size: 11px; }
+    tr.note .tag { color: var(--accent); font-weight: 600; margin-inline-end: 8px; }
+    tr.note button.link { font-size: 11px; }
+    tr.hidden-term input[type="text"] { color: var(--muted); text-decoration: line-through; }
     tr.invalid td input[type="text"].word { color: var(--danger); }
     tr.dup td { background: var(--dup); }
     .layout, .main { display: grid; min-width: 0; gap: 6px; }
@@ -150,7 +154,7 @@
     .add-term input[type="text"] { flex: 1 1 7rem; }
     .add-term label { display: inline-flex; gap: 4px; align-items: center; }
     .pager select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
-    .status:empty, #account:empty { display: none; }
+    .status:empty { display: none; }
     .status.ok { color: var(--ok); }
     .status.error { color: var(--danger); }
     .problem { color: var(--danger); }
@@ -168,8 +172,6 @@
     }
     .help:hover .help-text, .help:focus-within .help-text { visibility: visible; }
     .help-text ul { margin: 0; padding-inline-start: 1.1rem; }
-    .extra { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-    .extra > details[open] { flex-basis: 100%; }
     #feedbackDialog {
       width: min(24rem, calc(100% - 16px));
       max-height: calc(100dvh - 16px);
@@ -200,7 +202,7 @@
 </head>
 <body>
   <header class="row">
-    <h1>Dictionary Editor</h1>
+    <h1>단어장</h1>
     <div class="header-links">
       <a href="https://jace-s.com/about" target="_blank" rel="noopener noreferrer">개발자에 대해</a>
       <button class="link" id="openFeedback" type="button" aria-haspopup="dialog">피드백</button>
@@ -211,7 +213,8 @@
         <ul>
           <li>한 행에 단어 하나를 입력하세요. 뜻을 비우면 영어 표기를 유지합니다.</li>
           <li>대소문자 구분을 켜면 등록한 표기와 정확히 일치할 때만 적용합니다.</li>
-          <li>로컬 편집은 로그인 없이 할 수 있습니다. 업로드에는 사이트 계정과 등록 권한이 필요합니다.</li>
+          <li>고친 내용은 이 PC에만 저장되고, 공용 단어장이 바뀌어도 내 값이 우선합니다.</li>
+          <li>공용 단어장에 넣거나 고치면 좋을 단어는 피드백으로 보내 주세요.</li>
           <li>엑셀에서 단어, 뜻, 대소문자 구분(Y) 순서로 여러 행을 붙여넣을 수 있습니다. Enter는 아래 칸으로 이동합니다.</li>
         </ul>
       </div>
@@ -222,12 +225,11 @@
     <form id="feedbackForm">
       <h2 id="feedbackTitle">피드백</h2>
       <p class="muted" id="feedbackNotice">보낸 내용은 사이트 댓글에 이 앱 이름과 함께 공개됩니다.</p>
-      <p id="feedbackAuthor" hidden></p>
       <label>내용
         <textarea id="feedbackContent" rows="4" maxlength="2000" required autofocus></textarea>
       </label>
-      <label id="feedbackGuest">댓글 수정·삭제용 비밀번호
-        <input id="feedbackPassword" type="password" autocomplete="new-password" maxlength="72">
+      <label>댓글 수정·삭제용 비밀번호
+        <input id="feedbackPassword" type="password" autocomplete="new-password" maxlength="72" required>
       </label>
       <p id="feedbackStatus" class="status error" role="status"></p>
       <div class="row">
@@ -240,18 +242,14 @@
   <div class="layout">
   <aside class="side">
   <div class="row">
-    <button id="reload" type="button">동기화</button>
-    <span class="muted" id="syncInfo"></span>
-    <span id="loginForm"><button id="login" type="button">로그인</button></span>
-    <span id="account"></span><button id="logout" type="button" hidden>로그아웃</button>
-    <button id="register" class="primary" type="button" disabled>업로드</button>
-    <span class="muted" id="changes"></span>
+    <button id="reload" type="button">최신 확인</button>
+    <span class="muted" id="syncInfo" role="status"></span>
   </div>
 
   <div class="row">
     <input id="search" type="search" placeholder="검색 (단어 또는 뜻)" autocomplete="off">
     <span class="muted" id="count"></span>
-    <span class="problem" id="problems"></span>
+    <label class="muted"><input id="onlyMine" type="checkbox"> 내 수정만 <span id="mineCount"></span></label>
   </div>
 
   <div class="row add-term" role="group" aria-label="단어 추가">
@@ -262,18 +260,6 @@
   </div>
 
   <div class="status" id="status" role="status"></div>
-  <dialog id="uploadDialog" aria-labelledby="uploadTitle">
-    <h2 id="uploadTitle">업로드할 단어</h2>
-    <div><label><input id="selectAll" type="checkbox" checked> 모두 선택</label></div>
-    <div id="uploadItems" style="max-height:45vh;overflow:auto"></div>
-    <p>선택 해제한 단어는 로컬에 남습니다.</p>
-    <button id="confirmUpload" class="primary" type="button">선택한 단어 업로드</button>
-    <form method="dialog" style="display:inline"><button type="submit">취소</button></form>
-  </dialog>
-  <div class="extra">
-    <details><summary>충돌 <span id="conflictCount">0</span>개</summary><div id="conflicts"></div></details>
-    <details><summary>로컬에만 유지한 항목</summary><div id="localOnly"></div></details>
-  </div>
   </aside>
 
   <section class="main">

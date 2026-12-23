@@ -1,4 +1,4 @@
-> Archived 2026-11-14: Replaced by on premises dictionary synchronization. See [Current document](../../../../testing/scenarios/translation/30-dictionary-sync.md).
+> Archived 2026-11-14: Replaced by on premises dictionary synchronization. See [Current document](../../../../testing/test-cases/translation/30-dictionary-sync.md).
 
 # Archived Dictionary Sync Scenarios
 

@@ -14,6 +14,7 @@
   const LOG = "[Korean Translator]";
   const LANGS = { sourceLanguage: "en", targetLanguage: "ko" };
   const CACHE_LIMIT = 1000;
+  const BRIDGE_WAIT_MS = 3000;
 
   let translator = null;
   let creating = null;
@@ -45,27 +46,36 @@
     );
   }
 
-  // The page receives dictionary data only. Passwords and upload authority never cross this bridge.
+  // The page receives dictionary data only. dictionary.js already holds the bundled words,
+  // so translation waits briefly for the saved dictionary and then works either way.
   let completeInitialLoad;
   let glossarySignature;
   let dictionaryVersion = 0;
-  const glossaryReady = new Promise(resolve => { completeInitialLoad = resolve; });
+  const glossaryReady = new Promise(resolve => {
+    completeInitialLoad = () => {
+      dictionaryVersion ||= 1;
+      resolve();
+    };
+  });
   window.addEventListener("message", event => {
     if (event.source !== window || event.origin !== window.location.origin || event.data?.source !== "udemy-dictionary-extension") return;
     const data = event.data;
-    if (!data.ok || !data.initialized || !isValidTerms(data.terms)) {
-      console.warn(LOG, "Open the dictionary side panel and complete the initial server synchronization.");
+    if (!data.ok || !isValidTerms(data.terms)) {
+      console.warn(LOG, "The saved dictionary could not be read; the current words stay in use.", data.error || "");
+      completeInitialLoad();
       return;
     }
     const signature = JSON.stringify(data.terms);
-    if (signature === glossarySignature) return;
-    glossarySignature = signature;
-    dictionaryVersion++;
-    dictionary?.configure(data.terms);
-    cache.clear();
+    if (signature !== glossarySignature) {
+      glossarySignature = signature;
+      dictionaryVersion++;
+      dictionary?.configure(data.terms);
+      cache.clear();
+    }
     completeInitialLoad();
   });
   window.postMessage({ source: "udemy-dictionary-page", action: "read" }, window.location.origin);
+  setTimeout(completeInitialLoad, BRIDGE_WAIT_MS);
 
   // ---- Translator ----------------------------------------------------------
 

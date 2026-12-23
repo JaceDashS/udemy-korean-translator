@@ -2,22 +2,25 @@
 
 ## Local Processing
 
-Quiz and caption text is processed by Chrome on the device, not automatically uploaded to the dictionary service. Terms and local modifications are saved on the device.
+Quiz and caption text is processed by Chrome on the device and is never sent to the dictionary server. The downloaded dictionary and your edits are saved on the device only. There is no account and the extension reads no website login.
 
-## Server Data
+## What Leaves The PC
 
-Downloads contact api.jace-s.com. Login opens the existing first party website login, including Google. Account passwords are entered on that website. A cookie and CSRF protected website connection delivers a separately revocable session through challenge checked external messaging. Tokens never appear in URLs. Credentials remain in trusted extension session storage and disappear after the browser session ends.
+Only two requests go to api.jace-s.com.
 
-Authorized uploads send only the dictionary revisions checked in the upload dialog. Local-only revisions are excluded until edited or explicitly queued again.
+| Request | When | Content |
+| --- | --- | --- |
+| `GET /udemy-translator/dictionary` | Install or update, browser start, daily, side panel open, network return, 최신 확인 | No user data. It carries the version tag (ETag) of the dictionary already saved and no cookies or credentials |
+| `POST /udemy-translator/feedback` | Only when you press 보내기 in the feedback popup | The text and the comment password you typed |
 
-Submitting feedback sends the text and the connected account session or a guest comment edit password. The text becomes a public comment with the app name. The server stores the guest comment password as a hash and the extension clears the password field when the popup closes.
+As with any web request, the server receives the IP address and browser headers, and its request logging applies. Chrome itself downloads the translation models. 개발자에 대해 opens a website in a new tab.
 
-The platform stores dictionary entries, authenticated actor identity, timestamps, history, conflicts and choices for authorized developer inspection. Existing platform request and authentication logging also applies. Publication must provide a service privacy policy covering that actual handling and retention; this is not a claim that no user data is handled.
+Feedback becomes a public comment with the app name. The server stores the comment password as a hash and the extension clears the password field when the popup closes. Your local words are never uploaded.
 
 ## Example Scenario
 
-- Input: A logged-in authorized user edits a term.
-- Steps: Save locally and later click manual upload.
-- Expected result: The term is sent only at upload time, the server records the authenticated actor and no password is retained by the extension.
+- Input: A user changes a meaning and does not send feedback.
+- Steps: The extension checks the public dictionary the next day.
+- Expected result: Only the dictionary request is sent; the changed meaning stays on the PC.
 
 - Guide: [Dictionary Editor](10-dictionary-editor.md)

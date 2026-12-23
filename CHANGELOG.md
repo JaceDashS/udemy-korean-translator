@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 4.0.0
+
+- The extension now downloads the developer's public dictionary and keeps your own edits on the PC. Your edits always take priority. Sign-in, upload and conflict handling were removed.
+- Translation works on first use and offline with the bundled words.
+- A changed public dictionary is detected by its ETag, at install, browser start, daily, when the side panel opens and on demand.
+- The side panel marks your edits, filters them, hides public words and returns a word to the public value.
+- Upgrading keeps every word typed in version 3, including unsent and local-only ones.
+
 ## Version 3.1.4
 
 - Simplify caption controls to the Korean captions toggle and the original-text option. Source language detection runs automatically.

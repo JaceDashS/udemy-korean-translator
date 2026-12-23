@@ -23,7 +23,7 @@ python tools/build-release.py
 
 The build creates a ZIP and a SHA-256 checksum in `dist/`. It verifies the archive against the runtime source files after normalizing text line endings. Extract the ZIP and load the folder in Chrome for testing.
 
-- **Input** — A checkout whose manifest version is 3.1.4.
+- **Input** — A checkout whose manifest version is 4.0.0.
 - **Steps** — Run the tests and build command, then open the ZIP.
 - **Result** — The manifest is at the archive root and the archive contains the runtime files only.
 
@@ -32,11 +32,13 @@ The build creates a ZIP and a SHA-256 checksum in `dist/`. It verifies the archi
 - All-capital acronyms (SAM, LAG) match only with the same case. Names that are ordinary words in lowercase (Projects, Haiku) need 대소문자 구분 in the editor
 - Do not add everyday words such as "object", "request", or "continue"; every sentence would keep them in English
 - Plurals (s/es) match automatically; other forms such as "deterministically" must be added separately
-- Terms are supplied from the initialized local dictionary. Server checks preserve unsent edits; first use requires one successful download.
+- Terms come from the public dictionary, or the bundled list before the first download, overlaid by local edits.
 - Design: [Dictionary](../design/translation/20-dictionary.md), [Dictionary Sync](../design/translation/30-dictionary-sync.md)
 
 ## Tests
 `node --test tests/*.test.js`
+
+`tests/background.test.js` runs the real worker files with a fake `chrome` and `fetch`; see [Test Strategy](../testing/10-strategy.md).
 
 ## Known Limits
 - Udemy DOM changes can break quiz or caption detection

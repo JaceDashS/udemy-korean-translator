@@ -19,6 +19,6 @@ Scenario:
 - Steps: Run the unit tests → reload the extension → open a Udemy quiz
 - Result: Tests pass and the inline translation keeps the listed terms in English
 
-## Worker Integration
+## Worker Tests
 
-The platform test:translator script accepts this repository path as an optional argument. It runs actual worker code with browser API adapters against actual Express routes, covering offline restart and sender isolation. It does not replace real Chrome and Udemy model validation.
+`tests/background.test.js` loads the real `background.js` and its imports into a Node context with a fake `chrome` and `fetch`, so no server is contacted. It does not replace real Chrome and Udemy model validation.
