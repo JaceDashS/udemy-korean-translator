@@ -119,4 +119,4 @@ Udemy에서 퀴즈나 연습 시험을 열기만 하면 됩니다. 문제와 보
 
 ---
 
-개발과 관련된 내용은 [개발 안내](docs/guides/20-development.md)와 [문서 목록](docs/00-index.md)을 참고하세요.
+개발과 관련된 내용은 [개발 안내](docs/guides/20-development.md), [스토어 등록 자료](docs/guides/50-store-listing.md), [시험과 출시 절차](docs/guides/60-store-release.md)와 [문서 목록](docs/00-index.md)을 참고하세요.

@@ -51,6 +51,10 @@ test("the store ZIP differs from the development ZIP only by the manifest key", 
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
 
+test("the manifest description fits the store summary", () => {
+  assert.ok(manifest.description.length <= 132);
+});
+
 // Every file the service worker imports must be in the package.
 function workerImports() {
   const source = fs.readFileSync(path.join(ROOT, manifest.background.service_worker), "utf8");
