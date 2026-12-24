@@ -7,7 +7,7 @@ Chrome Web Store 대시보드에 붙여 넣을 글과 고를 파일입니다. �
 | 항목 | 파일 또는 값 |
 | --- | --- |
 | 업로드할 ZIP | `dist/korean-translator-for-udemy-0.1.0-store.zip` (`python tools/build-release.py`) |
-| Store icon (128x128) | `store/icon128.png` |
+| Store icon (128x128) | `icons/icon128.png` |
 | Screenshots (1280x800, 이 순서) | `store/screenshot-1-quiz.png`, `store/screenshot-2-explanation.png`, `store/screenshot-3-captions.png`, `store/screenshot-4-dictionary.png`, `store/screenshot-5-sharing.png` |
 | Small promo tile (440x280) | `store/promo-small-440x280.png` |
 | Marquee promo tile | 없음 |
@@ -174,7 +174,7 @@ All code is in the package. The downloaded dictionary is JSON data (words and me
 | Financial and payment information | 안 함 | 해당 없음 |
 | Authentication information | 선택 | 피드백을 보낼 때 입력한 댓글 수정·삭제용 비밀번호를 보냅니다 |
 | Personal communications | 안 함 | 피드백은 공개 댓글이며 이메일이나 메시지를 읽지 않습니다 |
-| Location | 안 함 | 위치를 수집하지 않습니다. 모든 웹 요청처럼 IP 주소는 서버에 전달되므로 개인정보처리방침의 로그 설명과 맞는지 확인하세요 |
+| Location | 안 함 | 위치를 수집하지 않습니다. 모든 웹 요청처럼 IP 주소는 서버 접속 기록에 남지만, 확장 프로그램 요청으로는 IP의 지역을 조회하지 않습니다 |
 | Web history | 안 함 | 주소나 방문 기록을 보내지 않습니다 |
 | User activity | 안 함 | 클릭, 키 입력, 사용 행동을 추적하지 않습니다 |
 | Website content | 선택 | 사용자가 고친 단어와 뜻은 강의 화면에서 옮긴 글일 수 있습니다. 퀴즈와 자막 내용 자체는 보내지 않습니다 |
