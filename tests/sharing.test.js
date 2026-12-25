@@ -21,7 +21,8 @@ const posts = run => run.calls.filter(call => call.method === "POST")
   .map(call => ({ path: call.url.slice(API.length), body: JSON.parse(call.body), bytes: Buffer.byteLength(call.body), call }));
 const words = post => post.body.items.map(item => item.word);
 const sharing = store => store.local.sharing;
-const edit = (run, word, meaning) => run.send("edit", { word, value: meaning === null ? null : { word, meaning } });
+const edit = (run, word, meaning) => run.send("edit", { word, value: { word, meaning } });
+const remove = (run, word) => run.send("remove", { word });
 const choose = (run, choice) => run.send("sharing", { choice });
 async function fire(run, name = "dictionary-share") { run.fire(name); await idle(run); }
 
@@ -49,10 +50,10 @@ test("nothing is sent or stored before the answer or after 안 함", async () =>
   assert.deepEqual(posts(run), []);
 });
 
-test("agreeing sends earlier edits, including hidden words, with nothing else in the body", async () => {
+test("agreeing sends earlier words, with nothing else in the body", async () => {
   const { store, run } = await setup();
   await run.send("edit", { word: "course", value: { word: "course", meaning: "과정", exact: true } });
-  await edit(run, "token", null);
+  await edit(run, "token", "토큰");
   assert.equal((await choose(run, "on")).sharing, "on");
   await idle(run);
   assert.deepEqual(posts(run), []);
@@ -62,7 +63,7 @@ test("agreeing sends earlier edits, including hidden words, with nothing else in
   assert.equal(post.path, "/suggestions");
   assert.match(post.body.clientId, UUID);
   assert.deepEqual(post.body, { clientId: post.body.clientId, items: [
-    { word: "course", value: { word: "course", meaning: "과정", exact: true } }, { word: "token", value: null }] });
+    { word: "course", value: { word: "course", meaning: "과정", exact: true } }, { word: "token", value: { word: "token", meaning: "토큰" } }] });
   assert.equal(post.call.credentials, "omit");
   assert.deepEqual(copy(post.call.headers), { "Content-Type": "application/json" });
   assert.deepEqual(sharing(store).pending, []);
@@ -125,16 +126,16 @@ test("reverting needs no request before sending and withdraws after", async () =
   const { store, run } = await setup();
   await choose(run, "on");
   await edit(run, "course", "과정");
-  await run.send("revert", { word: "course" });
+  await remove(run, "course");
   await edit(run, "mine", "내 단어");
-  await edit(run, "mine", null);
+  await remove(run, "mine");
   await fire(run);
   assert.deepEqual(posts(run), []);
   assert.deepEqual(sharing(store).pending, []);
   await edit(run, "course", "과정");
-  await edit(run, "token", null);
+  await edit(run, "token", "토큰");
   await fire(run);
-  await run.send("revert", { word: "token" });
+  await remove(run, "token");
   await edit(run, "course", "강의");
   await fire(run);
   assert.deepEqual(posts(run)[1].body.items, [{ word: "token", withdraw: true }, { word: "course", withdraw: true }]);
@@ -146,16 +147,57 @@ test("a word the server refused or rejected needs no withdraw", async () => {
   await choose(run, "on");
   await edit(run, "course", "과정");
   await fire(run);
-  await run.send("revert", { word: "course" });
+  await remove(run, "course");
   sharing(store).waitUntil = 0;
   run.respond(server(reply(200, { accepted: 0, rejected: ["token"] })));
   await edit(run, "token", "토큰");
   await fire(run);
-  await run.send("revert", { word: "token" });
+  await remove(run, "token");
   await fire(run);
   assert.equal(posts(run).length, 2);
   assert.deepEqual(sharing(store).pending, []);
   assert.deepEqual(sharing(store).sent, []);
+});
+
+test("hidden words dropped on load are withdrawn when they had been sent", async () => {
+  const { store } = await setup();
+  const run = worker(store, server());
+  await choose(run, "on");
+  await edit(run, "course", "과정");
+  await fire(run);
+  // As saved by a version that could hide words: course hidden after sending, token hidden and never sent.
+  store.local.dictionaryState.edits = [{ word: "course", value: null }, { word: "token", value: null }];
+  const upgraded = worker(store, server());
+  upgraded.listeners.installed();
+  await idle(upgraded);
+  await fire(upgraded);
+  assert.deepEqual(posts(upgraded).map(post => post.body.items), [[{ word: "course", withdraw: true }]]);
+  assert.deepEqual(store.local.dictionaryState.edits, []);
+  assert.deepEqual(sharing(store).pending, []);
+});
+
+test("a word saved with the public value is listed, not sent and stays the user's", async () => {
+  const { store, run } = await setup();
+  await choose(run, "on");
+  await edit(run, "course", "강의");
+  assert.deepEqual((await run.send("view")).mine, [{ word: "course", meaning: "강의" }]);
+  await fire(run);
+  assert.deepEqual(posts(run), []);
+  run.respond((url, options) => url.endsWith("/dictionary") ? ok(snapshot(2, { course: "수업" }), '"v2"')() : accept(url, options));
+  await run.send("check");
+  const { terms } = await run.send("read", {}, PAGE);
+  assert.equal(terms.find(row => row.word === "course").meaning, "강의");
+});
+
+test("changing a sent word to the public value withdraws it", async () => {
+  const { store, run } = await setup();
+  await choose(run, "on");
+  await edit(run, "course", "과정");
+  await fire(run);
+  await edit(run, "course", "강의");
+  await fire(run);
+  assert.deepEqual(posts(run)[1].body.items, [{ word: "course", withdraw: true }]);
+  assert.deepEqual((await run.send("view")).mine, [{ word: "course", meaning: "강의" }]);
 });
 
 test("an edit that a download made equal to the public value is not offered as a change", async () => {

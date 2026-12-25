@@ -31,13 +31,13 @@ Chrome Web Store 대시보드에 붙여 넣을 글과 고를 파일입니다. �
 ### Summary
 
 ```
-Udemy 퀴즈와 영상 자막을 내 컴퓨터에서 한국어로 번역합니다. 용어를 내 단어장으로 고쳐 쓸 수 있는 비공식 도구입니다.
+Udemy 퀴즈와 영상 자막을 내 컴퓨터에서 한국어로 번역합니다. 용어의 뜻을 직접 정할 수 있는 비공식 도구입니다.
 ```
 
 English:
 
 ```
-Translates Udemy quizzes and lecture captions into Korean on your computer. An unofficial tool with a term dictionary you can edit.
+Translates Udemy quizzes and lecture captions into Korean on your computer. An unofficial tool that lets you choose what terms mean.
 ```
 
 ### Detailed Description
@@ -53,12 +53,12 @@ Udemy의 영어 퀴즈와 강의 자막을 한국어로 보여 줍니다.
 ■ 강의 자막
 강의 영상의 자막을 켜면 한국어 자막을 표시합니다. "원문 함께 보기"로 영어와 한국어를 함께 볼 수 있습니다.
 
-■ 용어 단어장
-개발 용어는 번역하지 않고 영어로 두거나 원하는 뜻으로 바꿉니다. 확장 프로그램 아이콘을 누르면 사이드 패널에서 단어를 추가, 수정, 숨기기 할 수 있습니다. 내가 고친 값은 공용 단어장보다 항상 우선합니다. 공용 단어장은 개발자가 관리하며 자동으로 최신 내용을 받습니다.
+■ 내 단어 리스트
+개발 용어는 기본 용어가 자동으로 적용되어 영어로 남습니다. 확장 프로그램 아이콘을 누르면 사이드 패널에서 내 단어를 추가, 수정, 삭제해 영어로 두거나 원하는 뜻으로 바꿀 수 있습니다. 내 뜻은 기본 용어보다 항상 우선합니다.
 
 ■ 개인정보
 퀴즈와 자막 번역은 Chrome에 내장된 번역기가 내 컴퓨터에서 처리합니다. 문제와 자막 내용은 서버로 보내지 않습니다. 계정과 로그인이 없습니다.
-고친 단어를 개발자에게 보내는 기능은 처음에는 꺼져 있고, 동의한 경우에만 단어, 뜻, 대소문자 구분, 계정과 연결되지 않는 임의 번호를 보냅니다. 언제든 끌 수 있습니다.
+번역 품질 개선 돕기는 처음에는 꺼져 있습니다. 동의한 경우에만 내 단어의 단어, 뜻, 대소문자 구분, 계정과 연결되지 않는 임의 번호를 개발자에게 보내며, 개발자가 읽고 모든 사용자의 번역에 쓰도록 공개할 수 있습니다. 언제든 끌 수 있습니다.
 
 ■ 필요한 것
 - 컴퓨터용 Chrome 138 이상
@@ -82,9 +82,9 @@ Quizzes and practice tests: a Korean translation appears beside or below each qu
 
 Lecture captions: turn on the video captions to see Korean captions, optionally together with the original line.
 
-Term dictionary: developer terms stay in English or become the meaning you choose. Open the side panel from the toolbar icon to add, change or hide words. Your values always win over the public dictionary, which the developer maintains and the extension updates by itself.
+Your words: basic developer terms stay in English automatically. Open the side panel from the toolbar icon to add, change or delete your own words, keeping them in English or giving them the meaning you choose. Your words always win over the basic terms.
 
-Privacy: Chrome's built-in translator processes quizzes and captions on your computer; their text is not sent to a server. There is no account. Sending changed words to the developer is off by default. Only if you agree, it sends the word, meaning, case flag and a random number not linked to an account, and you can turn it off at any time.
+Privacy: Chrome's built-in translator processes quizzes and captions on your computer; their text is not sent to a server. There is no account. Helping improve the translation is off by default. Only if you agree, your words, meanings, case flags and a random number not linked to an account are sent to the developer, who reads them and may publish them for everyone's translation. You can turn it off at any time.
 
 Requirements: desktop Chrome 138 or later, and a one-time download of Chrome's translation model (needs a connection). If nothing appears, click the page once and wait.
 
@@ -95,8 +95,8 @@ Limits: a change to Udemy's pages can break translation; not every quiz type has
 
 영상은 28초이며 이전 버전에서 녹화했습니다. 아래 내용은 데모 저장소의 원본 렌더(28초)로 확인했고, YouTube에 올라간 영상 화면과 직접 비교하지는 않았습니다.
 
-- 퀴즈 번역과 자막 번역만 보이고, 단어장 사이드 패널, 단어 수정, 고친 단어 보내기는 나오지 않습니다.
-- 녹화 때는 단어장이 비어 있어 `cache`가 `캐시`로 번역됩니다. 0.1.0의 기본 단어장에서는 `cache`가 영어로 남습니다.
+- 퀴즈 번역과 자막 번역만 보이고, 내 단어 리스트 사이드 패널, 단어 추가, 번역 품질 개선 돕기는 나오지 않습니다.
+- 녹화 때는 용어가 비어 있어 `cache`가 `캐시`로 번역됩니다. 0.1.0의 기본 용어에서는 `cache`가 영어로 남습니다.
 - 자막 버튼(한국어 CC 끄기, 원문 함께 보기)과 번역 위치는 현재와 같습니다.
 
 선택 항목이므로 비워 두어도 됩니다.
@@ -106,47 +106,47 @@ Limits: a change to Udemy's pages can break translation; not every quiz type has
 ### Single Purpose
 
 ```
-Translate Udemy quizzes and lecture captions into Korean on the user's device, with an editable term dictionary that controls how technical terms are translated.
+Translate Udemy quizzes and lecture captions into Korean on the user's device, with a list of the user's own words that controls how technical terms are translated.
 ```
 
-한국어 뜻: Udemy 퀴즈와 강의 자막을 기기에서 한국어로 번역하며, 용어 번역 방식을 정하는 단어장을 편집할 수 있습니다.
+한국어 뜻: Udemy 퀴즈와 강의 자막을 기기에서 한국어로 번역하며, 용어 번역 방식을 정하는 내 단어 리스트를 편집할 수 있습니다.
 
 ### Permission Justifications
 
 `sidePanel`
 
 ```
-The toolbar icon opens the term dictionary editor in the side panel.
+The toolbar icon opens the editor for the user's own words in the side panel.
 ```
 
 `storage`
 
 ```
-Saves the downloaded public dictionary, the user's own word edits, the choice about sending changed words and words waiting to be sent.
+Saves the downloaded basic terms, the user's own words, the choice about helping improve the translation and words waiting to be sent.
 ```
 
 `unlimitedStorage`
 
 ```
-The dictionary allows up to 10,000 terms with a word and a meaning of up to 200 characters each, stored as a public layer plus the user's edits, which can exceed the default 10 MB quota.
+The user can save up to 10,000 words with a word and a meaning of up to 200 characters each, stored beside the downloaded basic terms, which together can exceed the default 10 MB quota.
 ```
 
 `alarms`
 
 ```
-Checks once a day for a newer public dictionary and, only if the user agreed, sends waiting changed words about a minute after an edit.
+Checks once a day for newer basic terms and, only if the user agreed, sends the user's waiting words about a minute after an edit.
 ```
 
 Host permission `https://api.jace-s.com/*`
 
 ```
-The developer's server. Downloads the public dictionary (JSON data), sends feedback the user submits, and, only after consent, sends changed words and the request to delete them.
+The developer's server. Downloads the basic terms (JSON data), sends feedback the user submits, and, only after consent, sends changed words and the request to delete them.
 ```
 
 Host permission `https://www.udemy.com/*`
 
 ```
-Content scripts read quiz text and captions on Udemy to translate them on the device and show the translation on the page. Open Udemy tabs are told when the dictionary changes.
+Content scripts read quiz text and captions on Udemy to translate them on the device and show the translation on the page. Open Udemy tabs are told when the terms change.
 ```
 
 Host permission `https://udemy.com/*`
@@ -160,7 +160,7 @@ The same content scripts on Udemy addresses without www.
 `No, I am not using remote code`
 
 ```
-All code is in the package. The downloaded dictionary is JSON data (words and meanings) that is matched as text and never executed.
+All code is in the package. The downloaded term list is JSON data (words and meanings) that is matched as text and never executed.
 ```
 
 ### Data Usage
@@ -177,7 +177,7 @@ All code is in the package. The downloaded dictionary is JSON data (words and me
 | Location | 안 함 | 위치를 수집하지 않습니다. 모든 웹 요청처럼 IP 주소는 서버 접속 기록에 남지만, 확장 프로그램 요청으로는 IP의 지역을 조회하지 않습니다 |
 | Web history | 안 함 | 주소나 방문 기록을 보내지 않습니다 |
 | User activity | 안 함 | 클릭, 키 입력, 사용 행동을 추적하지 않습니다 |
-| Website content | 선택 | 사용자가 고친 단어와 뜻은 강의 화면에서 옮긴 글일 수 있습니다. 퀴즈와 자막 내용 자체는 보내지 않습니다 |
+| Website content | 선택 | 사용자가 추가하거나 고친 단어와 뜻은 강의 화면에서 옮긴 글일 수 있습니다. 퀴즈와 자막 내용 자체는 보내지 않습니다 |
 
 ### Certifications
 
@@ -195,7 +195,7 @@ https://jace-s.com/udemy-translator/privacy
 
 2026-12-24에 이 주소는 404였습니다. 제출 전에 페이지가 열려야 하며 다음 내용이 있어야 합니다.
 
-- 페이지의 글을 기기에서 처리한다는 점, 서버로 보내는 데이터(사전 요청, 피드백, 고친 단어, 삭제 요청)와 보관 방식
+- 페이지의 글을 기기에서 처리한다는 점, 서버로 보내는 데이터(기본 용어 요청, 피드백, 사용자의 단어, 삭제 요청)와 보관 방식
 - 확장 프로그램을 지우면 임의 번호도 사라지므로 보낸 내용을 지우려면 먼저 보내기를 꺼야 한다는 점
 - Google의 Limited Use 문구. 예: `The use of information received from this extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.`
 
@@ -217,7 +217,7 @@ https://jace-s.com/udemy-translator/privacy
 
 ```
 No account is needed for the extension.
-1. Click the toolbar icon. The side panel opens with the term dictionary. Change the meaning of any word; after the first change it asks once whether to send changed words.
+1. Click the toolbar icon. The side panel opens with an empty list of your own words. Add any word; after the first one it asks once whether you want to help improve the translation (answer 안 함 to send nothing).
 2. To see translation, sign in to Udemy, open any free course (filter search results by Free) and play a lecture with English captions, or open a quiz if the course has one.
 3. Click the page once so Chrome can download its translation model, then wait a minute or two. Korean captions appear over the video; quiz translations appear beside or below each question.
 Requires desktop Chrome 138 or later with the built-in Translator API.

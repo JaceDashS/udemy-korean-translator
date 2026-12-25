@@ -6,7 +6,7 @@ The client uses these public routes of https://api.jace-s.com/udemy-translator. 
 
 - `GET /dictionary` returns `{version:2, revision, items:[{word, revision, value|null}]}` with an ETag, and 304 for a matching `If-None-Match`. The ETag is opaque and may be weak.
 - `POST /feedback` with `{content, userPassword}` works without sign-in.
-- `POST /suggestions` with `{clientId, items}`: 1 to 50 items, each word once, at most 16 KB. An item is `{word, value}` (`null` hides) or `{word, withdraw: true}`. The newest item of a client for a word replaces the earlier one. `200 {accepted, rejected}`; 400 `INVALID_SUGGESTIONS`, 403, 413, 429 with `Retry-After`, 503 `SUGGESTIONS_FULL`.
+- `POST /suggestions` with `{clientId, items}`: 1 to 50 items, each word once, at most 16 KB. An item is `{word, value}` or `{word, withdraw: true}`; the server also accepts a `null` value, which this client no longer sends. The newest item of a client for a word replaces the earlier one. `200 {accepted, rejected}`; 400 `INVALID_SUGGESTIONS`, 403, 413, 429 with `Retry-After`, 503 `SUGGESTIONS_FULL`.
 - `POST /suggestions/forget` with `{clientId}` deletes everything of that client and answers `200 {ok:true}`.
 
 The suggestion routes are built on the platform separately from this client and were not exercised against a server.

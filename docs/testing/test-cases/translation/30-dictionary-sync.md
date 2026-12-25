@@ -6,14 +6,14 @@
 
 - **Input** — A new installation without a network.
 - **Steps** — Open a Udemy page, then the side panel.
-- **Result** — The bundled words apply and the panel calmly says it could not check.
+- **Result** — The bundled words apply, the panel list is empty and no failure is shown.
 - **Test** — `tests/background.test.js` → "first use offline".
 
 ## Download New Public Dictionary
 
 - **Input** — A stored ETag and a changed server dictionary.
 - **Steps** — Check.
-- **Result** — Items, revision and the new ETag are saved together and the counts are reported.
+- **Result** — Items, revision and the new ETag are saved together.
 - **Test** — `tests/background.test.js` → "200 saves items".
 
 ## Unchanged Public Dictionary
@@ -34,28 +34,70 @@
 
 - **Input** — An invalid body, an error status or an older revision.
 - **Steps** — Check.
-- **Result** — The saved data is unchanged and the check reports failure.
+- **Result** — The saved data is unchanged and the failure time is recorded.
 - **Test** — `tests/background.test.js` → "invalid body".
 
-## Local Edit Priority
+## Own Word Priority
 
-- **Input** — A local value for a word.
-- **Steps** — Restart, then download a different public value for it.
-- **Result** — The local value applies; returning to the public value shows the new one.
+- **Input** — A saved word.
+- **Steps** — Restart, download a different public value for it, then delete the word.
+- **Result** — The user's value applies until deletion, then the new public value.
 - **Test** — `tests/background.test.js` → "survive a restart".
 
-## Edit Equal To Public Value
+## Panel Sees Only Own Words
 
-- **Input** — A value equal to the public one, or a later download that makes an edit equal.
-- **Steps** — Save the value; or download.
-- **Result** — A new equal value is not stored. A stored edit is kept and stays applied after the public value changes again.
-- **Test** — `tests/sync-core.test.js` → "equal to the public value".
+- **Input** — A downloaded public dictionary.
+- **Steps** — View, save a word, check and view.
+- **Result** — Only the user's words and the sharing choice are returned.
+- **Test** — `tests/background.test.js` → "nothing of the public dictionary".
+
+## Word Equal To Public Value
+
+- **Input** — A word saved with the public value.
+- **Steps** — View, then delete it.
+- **Result** — It is listed; after deletion the public value still applies.
+- **Test** — `tests/background.test.js` → "stays listed".
+
+## Own Word Equal To Public Value While Sharing
+
+- **Input** — Sending on; a word saved with the public value, or a sent word changed to it.
+- **Steps** — Add it, fire the alarm, then download a different public value.
+- **Result** — It is listed with no message, nothing is sent and the user's value still applies; an earlier different value that was sent is withdrawn.
+- **Test** — `tests/sharing.test.js` → "listed, not sent" and "withdraws it".
+
+## Delete A Word
+
+- **Input** — A saved word that is also public.
+- **Steps** — Delete it.
+- **Result** — The public value applies again.
+- **Test** — `tests/sync-core.test.js` → "brings the public value back".
+
+## Hidden Words Dropped
+
+- **Input** — A saved state with a hidden word and a word with a value.
+- **Steps** — Start the worker.
+- **Result** — The hidden entry is gone, the public value applies and the other word stays.
+- **Test** — `tests/background.test.js` → "hidden edits are dropped".
+
+## Hidden Word Already Sent
+
+- **Input** — Sending on, one hidden word that was sent and one that was not.
+- **Steps** — Update and fire the alarm.
+- **Result** — One withdraw for the sent word only.
+- **Test** — `tests/sharing.test.js` → "hidden words dropped on load".
+
+## Own Word Limit
+
+- **Input** — 10000 own words; or 2 own words and 10000 public words.
+- **Steps** — Add a word.
+- **Result** — Refused only when the user's own words reach 10000.
+- **Test** — `tests/sync-core.test.js` → "10,000 own words".
 
 ## Combined Limit
 
-- **Input** — Local words and a public dictionary of 10000 words.
+- **Input** — Own words and a public dictionary of 10000 words.
 - **Steps** — Download.
-- **Result** — The download succeeds, every edit applies, excess public words are omitted and no new word can be added.
+- **Result** — The download succeeds, every own word applies and excess public words are left out.
 - **Test** — `tests/sync-core.test.js` → "over 10,000".
 
 ## Daily Check
@@ -68,7 +110,7 @@
 ## Retry After Failure
 
 - **Input** — A failing server.
-- **Steps** — Load several pages, then press the button and reconnect.
+- **Steps** — Load several pages, then open the panel and reconnect.
 - **Result** — Automatic checks ask once per hour; explicit ones always ask.
 - **Test** — `tests/background.test.js` → "wait an hour".
 
@@ -82,7 +124,7 @@
 ## Page Sender
 
 - **Input** — A message from a Udemy page.
-- **Steps** — Send edit, revert, view, check or feedback.
+- **Steps** — Send edit, remove, view, check or feedback.
 - **Result** — FORBIDDEN and nothing changes.
 - **Test** — `tests/background.test.js` → "page senders".
 
@@ -123,7 +165,7 @@
 
 ## Earlier Edits After Agreement
 
-- **Input** — One changed word and one hidden word.
+- **Input** — Two saved words.
 - **Steps** — Agree and fire the alarm.
 - **Result** — One request with only clientId and items.
 - **Test** — `tests/sharing.test.js` → "earlier edits".
@@ -222,16 +264,16 @@
 ## Agreement Box And Setting
 
 - **Input** — The side panel at 320 and 480 pixels with a fake server.
-- **Steps** — Edit a word, reopen the panel, answer 안 함 or 보내기, then use the setting.
+- **Steps** — Add a word, reopen the panel, answer 안 함 or 보내기, then use the setting.
 - **Result** — The box appears after the first edit and survives reopening, never returns after an answer, the setting shows the choice, the one-minute alarm sends and turning off sends the delete.
 - **Verification** — The unpacked release archive in Playwright Chromium, 2026-12-24.
 
 ## Side Panel Editing
 
 - **Input** — A downloaded dictionary in the side panel at 320 and 480 pixels wide.
-- **Steps** — Change a meaning, hide a word, add a word, filter the edits, revert, delete, check, and restart the browser.
-- **Result** — Marks and the filter follow each step, the check reports 이미 최신입니다, the edit survives the restart and the page does not scroll sideways.
-- **Verification** — The unpacked release archive in Playwright Chromium, 2026-12-24.
+- **Steps** — Open the empty panel, add, change and delete words, search with and without a match, open the help, add more than 50 words.
+- **Result** — Only own words are listed, the messages and pager follow each step and the page does not scroll sideways.
+- **Verification** — The unpacked release archive in installed Chrome 159, 2026-12-25.
 
 ## Resize the Dictionary Panel
 

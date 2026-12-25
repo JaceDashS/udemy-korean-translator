@@ -5,8 +5,7 @@
   const IS_EXTENSION = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
   const TermFiles = globalThis.__dictionaryTermFiles;
   let model;
-  let mine = new Map();
-  let lastCheck;
+  let mine = [];
   let page = 1;
   let sorting = { key: "word", direction: 1 };
   let refreshing = false;
@@ -15,12 +14,12 @@
   const MESSAGES = {
     DICTIONARY_FULL: "단어는 10,000개까지 저장할 수 있습니다.",
     INVALID_TERM: "단어와 뜻은 200자까지 입력할 수 있습니다.",
-    INVALID_LOCAL_STATE: "저장된 단어장을 읽을 수 없습니다. 데이터는 그대로 두었습니다."
+    INVALID_LOCAL_STATE: "저장된 단어를 읽을 수 없습니다. 데이터는 그대로 두었습니다."
   };
 
   function say(text, error = false) { $("status").textContent = text; $("status").className = `status ${error ? "error" : "ok"}`; }
   async function send(action, data = {}) {
-    if (!IS_EXTENSION) throw new Error("단어장은 확장 프로그램 안에서 열어주세요.");
+    if (!IS_EXTENSION) throw new Error("확장 프로그램 안에서 열어주세요.");
     const result = await chrome.runtime.sendMessage({ target: "dictionary", action, ...data });
     if (!result?.ok) throw Object.assign(new Error(MESSAGES[result?.error] || "작업을 마치지 못했습니다. 다시 시도해 주세요."), { code: result?.error });
     return result;
@@ -44,20 +43,8 @@
   }
 
   function status() {
-    if (!model) return;
-    const time = model.checkedAt
-      ? new Date(model.checkedAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })
-      : "";
-    const parts = time ? [`마지막 확인 ${time}`] : [];
-    if (model.checkFailed) parts.push(model.initialized ? "지금은 확인하지 못해 저장된 단어장을 씁니다" : "지금은 확인하지 못해 기본 단어를 씁니다");
-    else if (lastCheck?.status === "current") parts.push("이미 최신입니다");
-    else if (lastCheck?.status === "updated") parts.push(`추가 ${lastCheck.added} · 변경 ${lastCheck.changed} · 삭제 ${lastCheck.removed}`);
-    else if (!time) parts.push("기본 단어를 씁니다");
-    if (model.omitted) parts.push(`10,000개를 넘어 공용 단어 ${model.omitted}개는 적용하지 않습니다`);
-    $("syncInfo").textContent = parts.join(" · ");
-    $("mineCount").textContent = mine.size ? `(${mine.size})` : "";
     // Asked once, when there is something to send. Afterwards only the setting remains.
-    const ask = model.sharing === null && mine.size > 0;
+    const ask = model.sharing === null && mine.length > 0;
     const on = model.sharing === "on";
     $("shareAsk").hidden = !ask;
     $("shareSetting").hidden = ask;
@@ -65,16 +52,9 @@
     $("shareToggle").textContent = on ? "끄기" : "켜기";
   }
 
-  async function checkNow(reconnected = false) {
-    const reload = $("reload");
-    reload.disabled = true;
-    reload.textContent = "확인 중…";
-    try {
-      lastCheck = (await send("check", { reconnected })).check;
-    } finally {
-      reload.disabled = false;
-      reload.textContent = "최신 확인";
-    }
+  // Looks for a newer public dictionary. Nothing about it is shown.
+  function checkNow(reconnected = false) {
+    void send("check", { reconnected }).catch(() => {});
   }
 
   async function submitFeedback(event) {
@@ -118,28 +98,23 @@
       do {
         again = false;
         model = await send("view");
-        mine = new Map(model.mine.map(entry => [entry.word, entry]));
+        mine = model.mine;
         status();
         const active = document.activeElement;
-        // Redrawing would take the cursor away, so only the marks change while typing.
-        if ($("body").contains(active) && active.type === "text") {
-          for (const element of $("body").querySelectorAll("tr.term")) decorate(element);
-        } else render();
+        // Redrawing would take the cursor away while typing.
+        if (!($("body").contains(active) && active.type === "text")) render();
       } while (again);
     } finally { refreshing = false; }
   }
 
   function save(oldWord, raw) {
     editQueue = editQueue.catch(() => {}).then(async () => {
-      const value = raw === null ? null : TermFiles.normalizeTerm(raw);
-      if (value) {
-        const error = TermFiles.checkTerm(value);
-        if (error) throw new Error(MESSAGES.INVALID_TERM);
-        if (value.word !== oldWord && model.terms.some(term => term.word === value.word)) throw new Error("같은 단어가 이미 있습니다.");
-      }
-      // Persist the new word before a rename removes the old local entry.
-      if (value) await send("edit", { word: value.word, value });
-      if (!value || value.word !== oldWord) await send("edit", { word: oldWord, value: null });
+      const value = TermFiles.normalizeTerm(raw);
+      if (TermFiles.checkTerm(value)) throw new Error(MESSAGES.INVALID_TERM);
+      if (value.word !== oldWord && mine.some(term => term.word === value.word)) throw new Error("같은 단어가 이미 있습니다.");
+      // Persist the new word before a rename removes the old one.
+      await send("edit", { word: value.word, value });
+      if (value.word !== oldWord) await send("remove", { word: oldWord });
       say("이 PC에 저장했습니다.");
     });
     return editQueue;
@@ -176,54 +151,8 @@
     return input;
   }
 
-  // The mark line below a row and the row's button, from the user's edit of that word.
-  function decorate(element) {
-    const term = element.term;
-    const entry = mine.get(term.word);
-    const hidden = entry?.value === null;
-    const differs = entry && !hidden && JSON.stringify(entry.value) !== JSON.stringify(entry.shared);
-    const tag = hidden ? "숨김" : differs ? (entry.shared ? "내가 수정함" : "내가 추가함")
-      : entry && $("onlyMine").checked ? "공용 값과 같음" : "";
-
-    element.classList.toggle("hidden-term", hidden);
-    const number = element.querySelector(".rownum");
-    if (element.note) element.note.remove();
-    element.note = null;
-    number.rowSpan = 1;
-    if (tag) {
-      const note = document.createElement("tr"); note.className = "note";
-      const content = document.createElement("td"); content.colSpan = 4;
-      const label = document.createElement("span"); label.className = "tag"; label.textContent = tag;
-      content.append(label);
-      if (entry.shared) {
-        const revert = button("공용 값으로 되돌리기", async () => {
-          await editQueue.catch(() => {});
-          await send("revert", { word: term.word });
-          say("공용 값으로 되돌렸습니다.");
-        });
-        revert.className = "link";
-        content.append(revert);
-      }
-      note.append(content);
-      element.note = note;
-      number.rowSpan = 2;
-      element.after(note);
-    }
-
-    const cell = element.querySelector(".del");
-    cell.replaceChildren();
-    // A hidden public word is brought back with the revert button instead.
-    if (hidden && entry.shared) return;
-    const added = entry && !entry.shared;
-    const remove = button(added ? "삭제" : "숨기기", () => hidden ? send("revert", { word: term.word }) : save(term.word, null));
-    remove.className = "remove";
-    cell.append(remove);
-  }
-
   function row(term, number) {
     const element = document.createElement("tr");
-    element.className = "term";
-    element.term = term;
     const num = document.createElement("td"); num.className = "rownum"; num.textContent = number;
     const word = document.createElement("td"); word.append(cell(term, "word"));
     const meaning = document.createElement("td"); meaning.append(cell(term, "meaning"));
@@ -232,36 +161,36 @@
     checkbox.setAttribute("aria-label", `${term.word} 대소문자 구분`);
     checkbox.addEventListener("change", () => { term.exact = checkbox.checked; void perform(() => save(term.word, { ...term })); });
     exact.append(checkbox);
-    const remove = document.createElement("td"); remove.className = "del";
-    if (mine.get(term.word)?.value === null) {
-      for (const input of [word.querySelector("input"), meaning.querySelector("input"), checkbox]) input.disabled = true;
-    }
-    element.append(num, word, meaning, exact, remove);
+    const del = document.createElement("td"); del.className = "del";
+    const remove = button("삭제", async () => {
+      await editQueue.catch(() => {});
+      await send("remove", { word: term.word });
+      say("삭제했습니다.");
+    });
+    remove.className = "remove";
+    del.append(remove);
+    element.append(num, word, meaning, exact, del);
     return element;
-  }
-
-  // Every term in use, or only the user's edits (hidden words show their public value).
-  function listed() {
-    if (!$("onlyMine").checked) return model.terms;
-    return model.mine.map(entry => entry.value || entry.shared || { word: entry.word });
   }
 
   function render() {
     if (!model) return;
     const query = $("search").value.toLocaleLowerCase();
-    const all = listed();
-    const terms = all.filter(term => `${term.word} ${term.meaning || ""}`.toLocaleLowerCase().includes(query));
+    const terms = mine.filter(term => `${term.word} ${term.meaning || ""}`.toLocaleLowerCase().includes(query));
     terms.sort((a, b) => String(a[sorting.key] || "").localeCompare(String(b[sorting.key] || "")) * sorting.direction);
     const size = Number($("pageSize").value);
     const pages = Math.max(1, Math.ceil(terms.length / size));
     page = Math.max(1, Math.min(page, pages));
-    $("count").textContent = `${terms.length} / ${all.length}개`;
+    $("count").textContent = `${terms.length} / ${mine.length}개`;
+    $("empty").hidden = terms.length > 0;
+    $("empty").textContent = mine.length ? "검색 결과가 없습니다." : "아직 추가한 단어가 없습니다. 단어를 추가하면 번역에 바로 쓰입니다.";
+    // Paging matters only when the words do not fit the smallest page size.
+    $("pager").hidden = mine.length <= 50;
     $("pageInfo").textContent = `${page} / ${pages} 페이지`;
     $("firstPage").disabled = $("prevPage").disabled = page === 1;
     $("lastPage").disabled = $("nextPage").disabled = page === pages;
     const rows = terms.slice((page - 1) * size, page * size).map((term, index) => row({ ...term }, (page - 1) * size + index + 1));
     $("body").replaceChildren(...rows);
-    for (const element of rows) decorate(element);
     for (const header of document.querySelectorAll("th.sortable")) header.querySelector(".arrow").textContent = header.dataset.key === sorting.key ? (sorting.direction === 1 ? "▲" : "▼") : "";
   }
 
@@ -271,7 +200,7 @@
       return TermFiles.normalizeTerm({ word, meaning, exact: /^(y|yes|true|1|o|x|v|○|✓)$/i.test(exact.trim()) });
     });
     if (entries.some(term => TermFiles.checkTerm(term)) || new Set(entries.map(term => term.word)).size !== entries.length ||
-      entries.some(term => model.terms.some(old => old.word === term.word))) throw new Error("붙여넣기에 중복되거나 올바르지 않은 단어가 있습니다.");
+      entries.some(term => mine.some(old => old.word === term.word))) throw new Error("붙여넣기에 중복되거나 올바르지 않은 단어가 있습니다.");
     for (const entry of entries) await save(entry.word, entry);
     page = 1;
   }
@@ -284,16 +213,14 @@
     $("feedbackPassword").value = "";
     $("feedbackStatus").textContent = "";
   });
-  $("reload").addEventListener("click", () => perform(() => checkNow()));
   for (const info of document.querySelectorAll(".share-info")) info.append($("shareInfo").content.cloneNode(true));
   const share = choice => perform(() => send("sharing", { choice }));
   $("shareYes").addEventListener("click", () => share("on"));
   $("shareNo").addEventListener("click", () => share("off"));
   $("shareToggle").addEventListener("click", () => share(model?.sharing === "on" ? "off" : "on"));
-  $("onlyMine").addEventListener("change", () => { page = 1; render(); });
   $("addTerm").addEventListener("click", () => perform(async () => {
     const value = { word: $("newWord").value.trim(), meaning: $("newMeaning").value.trim(), exact: $("newExact").checked };
-    if (!value.word || model.terms.some(term => term.word === value.word)) throw new Error("빈 단어 또는 중복된 단어입니다.");
+    if (!value.word || mine.some(term => term.word === value.word)) throw new Error("빈 단어 또는 중복된 단어입니다.");
     await save(value.word, value);
     $("newWord").value = $("newMeaning").value = "";
     $("newExact").checked = false;
@@ -315,7 +242,7 @@
     if (sharing && !Object.keys(others).length && sharing.oldValue?.choice === sharing.newValue?.choice) return;
     void refresh().catch(error => say(error.message, true));
   });
-  window.addEventListener("online", () => perform(() => checkNow(true)));
+  window.addEventListener("online", () => checkNow(true));
   // Show what is saved first, then look for a newer public dictionary.
-  void perform(async () => { await refresh(); await checkNow(); });
+  void perform(async () => { await refresh(); checkNow(); });
 })();

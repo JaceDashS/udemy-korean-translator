@@ -4,12 +4,12 @@
 
 Numbering restarts here for the first Chrome Web Store release; 3.x and earlier were development versions.
 
-- The extension now downloads the developer's public dictionary and keeps your own edits on the PC. Your edits always take priority. Sign-in, upload and conflict handling were removed.
-- Translation works on first use and offline with the bundled words.
-- A changed public dictionary is detected by its ETag, at install, browser start, daily, when the side panel opens and on demand.
-- The side panel marks your edits, filters them, hides public words and returns a word to the public value.
+- The extension now downloads the developer's basic terms and keeps your own words on the PC. Your words always take priority. Sign-in, upload and conflict handling were removed.
+- Translation works on first use and offline with the bundled terms.
+- Newer basic terms are fetched silently: at install, browser start, daily, when the side panel opens and when the network returns.
+- The side panel is now 내 단어 리스트 and lists only the words you added or changed. Each has one 삭제 button. Hiding words was removed; words hidden in a development install are dropped.
 - Upgrading keeps every word typed in a 3.x development install, including unsent and local-only ones.
-- After one agreement, changed words are sent privately to the developer to improve the public dictionary. It is off by default, can be turned off any time, and turning it off asks the server to delete what was sent.
+- After one agreement, your words are sent privately to the developer to improve the translation. It is off by default, can be turned off any time, and turning it off asks the server to delete what was sent.
 
 ## Version 3.1.4
 

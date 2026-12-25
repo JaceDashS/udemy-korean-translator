@@ -1,5 +1,5 @@
 /*
- * Persistent dictionary state: a downloaded public layer plus the user's local edits.
+ * Persistent dictionary state: a downloaded public layer plus the user's own words.
  * The public layer is the last download, or the bundled list when nothing was downloaded.
  */
 (() => {
@@ -60,63 +60,48 @@
     return new Map(state.items.filter(item => item.value).map(item => [item.word, item.value]));
   }
 
-  // Replaces the public layer. Edits are never touched, even one that now equals the
-  // public value: the user's value stays theirs if the public one changes again.
-  function download(state, raw, etag, bundled, now = new Date().toISOString()) {
+  // Replaces the public layer. The user's words are never touched, even one that now equals
+  // the public value: it stays theirs if the public one changes again.
+  function download(state, raw, etag, now = new Date().toISOString()) {
     const snapshot = validateSnapshot(raw);
     if (state.initialized && snapshot.revision < state.revision) throw new Error("OLDER_SERVER_DICTIONARY");
-    const before = publicTerms(state, bundled);
     Object.assign(state, { initialized: true, items: snapshot.items, revision: snapshot.revision,
       etag: etag || null, downloadedAt: now, checkedAt: now });
-    const after = publicTerms(state, bundled);
-    const counts = { added: 0, changed: 0, removed: 0 };
-    for (const [word, term] of after) {
-      if (!before.has(word)) counts.added++;
-      else if (!same(before.get(word), term)) counts.changed++;
-    }
-    for (const word of before.keys()) if (!after.has(word)) counts.removed++;
-    return counts;
   }
 
-  function merged(state, bundled) {
-    const terms = publicTerms(state, bundled);
-    for (const { word, value } of state.edits) {
-      if (value) terms.set(word, value); else terms.delete(word);
-    }
-    return terms;
-  }
-
-  // At most LIMIT terms. A download can push the combined size over it; then the user's
-  // own values all stay and public words at the end are left out (still saved).
+  // At most LIMIT terms. When public words plus the user's own exceed it, the user's
+  // all stay and public words at the end are left out (still saved).
   function effective(state, bundled) {
-    const terms = merged(state, bundled);
+    const terms = publicTerms(state, bundled);
+    for (const { word, value } of state.edits) terms.set(word, value);
     if (terms.size <= LIMIT) return [...terms.values()];
-    const mine = state.edits.map(entry => entry.value).filter(Boolean);
+    const mine = state.edits.map(entry => entry.value);
     for (const term of mine) terms.delete(term.word);
     return [...mine, ...terms.values()].slice(0, LIMIT);
   }
 
-  const omitted = (state, bundled) => Math.max(0, merged(state, bundled).size - LIMIT);
-
-  function revert(state, word) {
+  function remove(state, word) {
     state.edits = state.edits.filter(entry => entry.word !== word);
   }
 
-  function edit(state, word, raw, bundled) {
+  // Hiding a public word no longer exists. Returns the words whose hidden edit was dropped.
+  function dropHidden(state) {
+    const words = state.edits.filter(entry => !entry.value).map(entry => entry.word);
+    state.edits = state.edits.filter(entry => entry.value);
+    return words;
+  }
+
+  function edit(state, word, raw) {
     word = normalizeTerm({ word }).word;
-    const value = raw === null ? null : normalizeTerm(raw);
-    if (value && value.word !== word) throw new Error("WORD_MISMATCH");
-    if (same(value, publicTerms(state, bundled).get(word) ?? null)) return revert(state, word);
-    if (value) {
-      const current = merged(state, bundled);
-      if (!current.has(word) && current.size >= LIMIT) throw new Error("DICTIONARY_FULL");
-    }
+    const value = normalizeTerm(raw);
+    if (value.word !== word) throw new Error("WORD_MISMATCH");
     const previous = state.edits.find(entry => entry.word === word);
     if (previous) previous.value = value;
+    else if (state.edits.length >= LIMIT) throw new Error("DICTIONARY_FULL");
     else state.edits.push({ word, value });
   }
 
-  const api = { LIMIT, initial, load, normalizeTerm, validateSnapshot, publicTerms, download, effective, omitted, edit, revert, clone };
+  const api = { LIMIT, initial, load, normalizeTerm, validateSnapshot, publicTerms, download, effective, edit, remove, dropHidden, clone };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.DictionarySync = api;
 })();

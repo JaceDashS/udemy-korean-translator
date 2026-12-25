@@ -39,7 +39,7 @@
 - Code: `tools/build-dictionary.js`.
 
 ## Editor
-- Definition: The side panel that edits the local dictionary and sends feedback.
+- Definition: The side panel that edits the user's words and sends feedback.
 - Code: `editor/index.html`, `editor/app.js`
 - Avoid: "admin page"
 
@@ -50,16 +50,17 @@
 ## Public Dictionary
 - Definition: The dictionary the developer manages on the website. The extension only downloads it. Bundled words stand in until the first download.
 - Code: `items` and `publicTerms()` in `sync-core.js`.
-- Avoid: "server dictionary", "shared dictionary"; in Korean "공용 단어장"
+- Avoid: "server dictionary", "shared dictionary". Never named or shown in the UI; in user text say "basic terms", in Korean "기본 용어"
 
-## Local Edit
-- Definition: The user's own value for a word, or hiding it. It always takes priority over the public dictionary.
-- Code: `edits` in `sync-core.js`, `edit()`, `revert()`.
-- Avoid: "draft", "overlay"
+## My Words
+- Definition: The words the user added or changed. The only words the side panel lists. They always take priority over the public dictionary.
+- Code: `edits` in `sync-core.js`, `edit()`, `remove()`.
+- Korean UI: "내 단어 리스트" for the panel and the list
+- Avoid: "local edit", "draft", "overlay"; in Korean UI text "단어장" or "공용 단어장" (use "내 단어 리스트" for the panel and the list, "내 단어" for the user's words, "기본 용어" for the automatic terms, "저장된 단어" in messages)
 
 ## Suggestion
-- Definition: A changed word sent privately to the developer after the user agreed, to improve the public dictionary. It is never a public comment.
-- Code: `sharing.js`, `POST /udemy-translator/suggestions`; in Korean "고친 단어 보내기"
+- Definition: A changed word sent privately to the developer after the user agreed, to improve the translation. It is never a public comment.
+- Code: `sharing.js`, `POST /udemy-translator/suggestions`; in Korean "번역 품질 개선 돕기"
 - Avoid: "upload", "feedback"
 
 ## Client ID
@@ -67,7 +68,7 @@
 - Code: `clientId` in `sharing.js`
 
 ## Local Dictionary
-- Definition: The effective dictionary on this PC: the public dictionary with local edits applied.
+- Definition: The effective dictionary on this PC: the public dictionary with the user's words applied.
 - Code: `effective()` in `sync-core.js`.
 
 ## Placeholder

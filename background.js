@@ -1,4 +1,4 @@
-/* The dictionary lives in this service worker. It downloads the public dictionary and keeps local edits. */
+/* The dictionary lives in this service worker. It downloads the public dictionary and keeps the user's own words. */
 importScripts("sync-core.js", "dictionary-terms.js", "dictionary.js", "sharing.js");
 const Sync = globalThis.DictionarySync;
 const API = "https://api.jace-s.com/udemy-translator";
@@ -11,12 +11,14 @@ const bundled = Bundled.normalizeRows(Bundled.bundledRows()).map(row => Sync.nor
 let state;
 let stateQueue = Promise.resolve();
 let checking;
+let hiddenWords = [];
 
 const boot = (async () => {
   await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   const saved = (await chrome.storage.local.get("dictionaryState")).dictionaryState;
   const loaded = Sync.load(saved);
+  hiddenWords = Sync.dropHidden(loaded);
   if (saved?.schema === 1) {
     await chrome.storage.local.set({ dictionaryState: loaded });
     // Left over from versions with sign-in and upload.
@@ -41,6 +43,14 @@ function mutate(change) {
   stateQueue = run.catch(() => {});
   return run;
 }
+
+// A hidden word that was already sent must be withdrawn. Queued outside boot, which a running
+// send waits for, and before saving, so a stopped worker finds the hidden edit again.
+void boot.then(async () => {
+  if (!hiddenWords.length) return;
+  for (const word of hiddenWords) await sharing.changed(word);
+  await mutate(() => {});
+}).catch(() => {});
 
 async function notifyTabs() {
   const tabs = await chrome.tabs.query({ url: ["https://www.udemy.com/*", "https://udemy.com/*"] });
@@ -84,27 +94,23 @@ async function fetchDictionary() {
   return request("/dictionary", { headers }, async response => {
     if (response.status === 304 && etag) {
       await mutate(next => { next.checkedAt = new Date().toISOString(); });
-      return { status: "current" };
+      return;
     }
     if (response.status !== 200) throw new Error(`HTTP_${response.status}`);
     const snapshot = await response.json();
-    const counts = await mutate(next => Sync.download(next, snapshot, response.headers.get("ETag"), bundled));
-    const updated = counts.added || counts.changed || counts.removed;
-    return updated ? { status: "updated", ...counts } : { status: "current" };
+    await mutate(next => Sync.download(next, snapshot, response.headers.get("ETag")));
   });
 }
 
-// One request at a time: callers that arrive during a check share its result.
+// One request at a time: callers that arrive during a check wait for it. A failure is not shown.
 function check() {
   checking ||= (async () => {
     try {
-      const result = await fetchDictionary();
+      await fetchDictionary();
       await chrome.storage.local.remove("checkFailedAt");
-      return result;
     } catch (error) {
       console.warn("[Korean Translator] Dictionary check failed.", error.message);
       await chrome.storage.local.set({ checkFailedAt: Date.now() });
-      return { status: "failed" };
     } finally { checking = null; }
   })();
   return checking;
@@ -121,20 +127,10 @@ async function checkIfDue() {
   await check();
 }
 
+// The side panel sees the user's own words only, nothing of the public dictionary.
 async function view() {
   const current = await readState();
-  const { checkFailedAt } = await chrome.storage.local.get("checkFailedAt");
-  const shared = Sync.publicTerms(current, bundled);
-  return {
-    initialized: current.initialized,
-    revision: current.revision,
-    checkedAt: current.checkedAt,
-    checkFailed: checkFailedAt !== undefined,
-    terms: Sync.effective(current, bundled),
-    omitted: Sync.omitted(current, bundled),
-    mine: current.edits.map(({ word, value }) => ({ word, value, shared: shared.get(word) ?? null })),
-    sharing: await sharing.choice()
-  };
+  return { mine: current.edits.map(entry => entry.value), sharing: await sharing.choice() };
 }
 
 async function sendFeedback({ content, userPassword }) {
@@ -151,13 +147,13 @@ async function editorAction(message) {
   if (message.action === "feedback") return sendFeedback(message);
   if (message.action === "check") {
     if (message.reconnected === true) void sharing.flush();
-    const result = await check();
-    return { ...(await view()), check: result };
+    await check();
+    return view();
   }
-  if (message.action === "edit" || message.action === "revert") {
+  if (message.action === "edit" || message.action === "remove") {
     const word = await mutate(next => {
-      if (message.action === "revert") Sync.revert(next, message.word);
-      else Sync.edit(next, message.word, message.value, bundled);
+      if (message.action === "remove") Sync.remove(next, message.word);
+      else Sync.edit(next, message.word, message.value);
       return String(message.word).trim();
     });
     // The edit is saved; a problem with sending must not turn it into a failure.

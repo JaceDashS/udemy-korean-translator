@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>단어장</title>
+  <title>내 단어 리스트</title>
   <style>
     [hidden] { display: none !important; }
     :root {
@@ -139,15 +139,13 @@
     td input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--focus); }
     td input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
     td button.remove { border: 0; width: 100%; padding: 4px 2px; color: var(--danger); background: transparent; white-space: nowrap; }
-    tbody tr.note td:not(.rownum) { border-top: 0; padding: 0 5px 3px; font-size: 11px; }
-    tr.note .tag { color: var(--accent); font-weight: 600; margin-inline-end: 8px; }
-    tr.note button.link { font-size: 11px; }
-    tr.hidden-term input[type="text"] { color: var(--muted); text-decoration: line-through; }
     tr.invalid td input[type="text"].word { color: var(--danger); }
     tr.dup td { background: var(--dup); }
     .layout, .main { display: grid; min-width: 0; gap: 6px; }
     .layout { grid-template-rows: auto minmax(min-content, 1fr); }
     .main { grid-template-rows: auto minmax(var(--table-min-height), 1fr); }
+    #grid { grid-row: 2; }
+    #empty { margin: 0; padding: 16px 10px; text-align: center; word-break: keep-all; }
     .side { display: grid; gap: 5px; min-width: 0; }
     .side #search { flex: 1 1 9rem; }
     .add-term { padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--head); }
@@ -207,19 +205,19 @@
 </head>
 <body>
   <header class="row">
-    <h1>단어장</h1>
+    <h1>내 단어 리스트</h1>
     <div class="header-links">
       <a href="https://jace-s.com/about" target="_blank" rel="noopener noreferrer">개발자에 대해</a>
       <button class="link" id="openFeedback" type="button" aria-haspopup="dialog">피드백</button>
     </div>
     <div class="help">
-      <button type="button" aria-label="단어장 도움말" aria-describedby="dictionaryHelp">?</button>
+      <button type="button" aria-label="내 단어 리스트 도움말" aria-describedby="dictionaryHelp">?</button>
       <div id="dictionaryHelp" class="help-text" role="tooltip">
         <ul>
           <li>한 행에 단어 하나를 입력하세요. 뜻을 비우면 영어 표기를 유지합니다.</li>
+          <li>기본 용어는 자동으로 적용되며 여기에는 보이지 않습니다. 같은 단어를 추가하면 내 뜻이 우선합니다.</li>
           <li>대소문자 구분을 켜면 등록한 표기와 정확히 일치할 때만 적용합니다.</li>
-          <li>고친 내용은 이 PC에 저장되고, 공용 단어장이 바뀌어도 내 값이 우선합니다. '고친 단어 보내기'를 켠 경우에만 개발자에게도 보냅니다.</li>
-          <li>공용 단어장에 넣거나 고치면 좋을 단어는 피드백으로 보내 주세요.</li>
+          <li>단어는 이 PC에 저장됩니다. '번역 품질 개선 돕기'를 켠 경우에만 개발자에게도 보냅니다.</li>
           <li>엑셀에서 단어, 뜻, 대소문자 구분(Y) 순서로 여러 행을 붙여넣을 수 있습니다. Enter는 아래 칸으로 이동합니다.</li>
         </ul>
       </div>
@@ -247,14 +245,8 @@
   <div class="layout">
   <aside class="side">
   <div class="row">
-    <button id="reload" type="button">최신 확인</button>
-    <span class="muted" id="syncInfo" role="status"></span>
-  </div>
-
-  <div class="row">
     <input id="search" type="search" placeholder="검색 (단어 또는 뜻)" autocomplete="off">
     <span class="muted" id="count"></span>
-    <label class="muted"><input id="onlyMine" type="checkbox"> 내 수정만 <span id="mineCount"></span></label>
   </div>
 
   <div class="row add-term" role="group" aria-label="단어 추가">
@@ -267,7 +259,7 @@
   <div class="status" id="status" role="status"></div>
 
   <section class="share-box" id="shareAsk" aria-labelledby="shareQuestion" hidden>
-    <strong id="shareQuestion">고친 단어를 개발자에게 보내 공용 단어장 개선을 도울까요?</strong>
+    <strong id="shareQuestion">번역의 품질을 높이는 데 도움을 주시겠어요?</strong>
     <p class="share-info muted"></p>
     <div class="row share-answers">
       <button id="shareYes" type="button">보내기</button>
@@ -275,17 +267,17 @@
     </div>
   </section>
   <details class="share-setting" id="shareSetting" hidden>
-    <summary>고친 단어 보내기: <span id="shareState"></span></summary>
+    <summary>번역 품질 개선 돕기: <span id="shareState"></span></summary>
     <div class="share-box">
       <p class="share-info muted"></p>
       <button id="shareToggle" type="button"></button>
     </div>
   </details>
-  <template id="shareInfo">보내는 것: 단어, 뜻, 대소문자 구분, 계정과 연결되지 않는 임의 번호. 이미 고친(숨긴) 단어와 앞으로 고치는 단어를 보냅니다. 개발자가 읽고 공용 단어장에 공개할 수 있습니다. 언제든 끌 수 있고, 끄면 보낸 내용의 삭제를 요청합니다. <a href="https://jace-s.com/udemy-translator/privacy" target="_blank" rel="noopener noreferrer">개인정보처리방침</a></template>
+  <template id="shareInfo">번역의 품질을 높이기 위해, 추가하거나 고친 단어를 개발자에게 보냅니다. 보내는 것: 단어, 뜻, 대소문자 구분, 계정과 연결되지 않는 임의 번호. 이미 저장한 단어와 앞으로 바꾸는 단어가 포함됩니다. 개발자가 읽고, 모든 사용자의 번역에 쓰도록 공개할 수 있습니다. 언제든 끌 수 있고, 끄면 보낸 내용의 삭제를 요청합니다. <a href="https://jace-s.com/udemy-translator/privacy" target="_blank" rel="noopener noreferrer">개인정보처리방침</a></template>
   </aside>
 
   <section class="main">
-  <div class="row pager" aria-label="페이지">
+  <div class="row pager" id="pager" aria-label="페이지" hidden>
     <button id="firstPage" type="button">«</button>
     <button id="prevPage" type="button">‹ 이전</button>
     <span class="muted" id="pageInfo"></span>
@@ -313,6 +305,7 @@
       </thead>
       <tbody id="body"></tbody>
     </table>
+    <p id="empty" class="muted" hidden></p>
   </div>
 
   </section>

@@ -5,6 +5,7 @@ const { PAGE, HOUR, copy, settle, snapshot, ok, notModified, offline, profile, w
 
 const meaning = (answer, word = "course") => answer.terms.find(row => row.word === word)?.meaning;
 const saved = store => store.local.dictionaryState;
+const read = async run => (await run.send("read", {}, PAGE));
 const publicV1 = ok(snapshot(1, { course: "강의", token: "" }), 'W/"v1"');
 
 async function downloaded(store = profile()) {
@@ -21,16 +22,15 @@ test("first use offline works with the bundled words and keeps failures calm", a
   await settle();
   assert.equal(answer.ok, true);
   assert.ok(answer.terms.length > 1000);
-  const view = await run.send("view");
-  assert.equal(view.initialized, false);
-  assert.equal(view.checkFailed, true);
+  assert.deepEqual(await run.send("view"), { ok: true, mine: [], sharing: null });
+  assert.equal(saved(store), undefined);
+  assert.ok(store.local.checkFailedAt);
 });
 
-test("200 saves items, revision and ETag together and reports counts", async () => {
+test("200 saves items, revision and ETag together", async () => {
   const store = profile();
   const run = worker(store, publicV1);
-  const answer = await run.send("check");
-  assert.equal(answer.check.status, "updated");
+  await run.send("check");
   assert.equal(saved(store).etag, 'W/"v1"');
   assert.equal(saved(store).revision, 1);
   const call = run.calls[0];
@@ -38,8 +38,8 @@ test("200 saves items, revision and ETag together and reports counts", async () 
   assert.equal(call.credentials, "omit");
   assert.equal(call.cache, "no-store");
   run.respond(ok(snapshot(2, { course: "강좌", token: null, agent: "" }), '"v2"'));
-  const next = await run.send("check");
-  assert.deepEqual(next.check, { status: "updated", added: 1, changed: 1, removed: 1 });
+  await run.send("check");
+  assert.equal(saved(store).revision, 2);
   assert.equal(run.calls[1].headers["If-None-Match"], 'W/"v1"');
   assert.equal(run.calls[1].headers["Cache-Control"], "max-age=0");
   assert.equal(saved(store).etag, '"v2"');
@@ -51,9 +51,8 @@ test("304 changes only checkedAt and does not notify tabs", async () => {
   run.sent.length = 0;
   run.respond(notModified);
   await new Promise(resolve => setTimeout(resolve, 5));
-  const answer = await run.send("check");
+  await run.send("check");
   await settle();
-  assert.equal(answer.check.status, "current");
   assert.equal(run.sent.length, 0);
   const after = copy(saved(store));
   assert.notEqual(after.checkedAt, before.checkedAt);
@@ -77,7 +76,9 @@ test("an invalid body, an error status and an older revision change nothing", as
   for (const respond of [ok({ version: 2, revision: 9, items: "no" }, '"bad"'), () => new Response("<html>", { status: 200 }),
     () => new Response("{}", { status: 503 }), ok(snapshot(1, { course: "과거" }), '"old"')]) {
     run.respond(respond);
-    assert.equal((await run.send("check")).check.status, "failed");
+    delete store.local.checkFailedAt;
+    await run.send("check");
+    assert.ok(store.local.checkFailedAt);
     assert.equal(JSON.stringify(saved(store)), before);
   }
 });
@@ -89,17 +90,48 @@ test("edits reach tabs, survive a restart and a download that changes the same w
   await settle();
   assert.equal(run.sent.length, 1);
   const restarted = worker(store, ok(snapshot(2, { course: "강좌" }), '"v2"'));
-  assert.equal(meaning(await restarted.send("view")), "과정");
-  const answer = await restarted.send("check");
-  assert.equal(meaning(answer), "과정");
-  assert.equal(answer.mine[0].shared.meaning, "강좌");
-  assert.equal(meaning(await restarted.send("revert", { word: "course" })), "강좌");
+  assert.equal(meaning(await read(restarted)), "과정");
+  await restarted.send("check");
+  assert.equal(meaning(await read(restarted)), "과정");
+  await restarted.send("remove", { word: "course" });
+  assert.equal(meaning(await read(restarted)), "강좌");
+});
+
+test("view holds the user's words and the choice, nothing of the public dictionary", async () => {
+  const { run } = await downloaded();
+  assert.deepEqual(await run.send("view"), { ok: true, mine: [], sharing: null });
+  const word = { word: "course", meaning: "과정" };
+  for (const answer of [await run.send("edit", { word: "course", value: word }), await run.send("check"), await run.send("view")])
+    assert.deepEqual(answer, { ok: true, mine: [word], sharing: null });
+});
+
+test("a word equal to the public value stays listed and removing it keeps the public value", async () => {
+  const { run } = await downloaded();
+  const word = { word: "course", meaning: "강의" };
+  await run.send("edit", { word: "course", value: word });
+  assert.deepEqual((await run.send("view")).mine, [word]);
+  assert.deepEqual((await run.send("remove", { word: "course" })).mine, []);
+  assert.equal(meaning(await read(run)), "강의");
+});
+
+test("hidden edits are dropped on load while the other words stay", async () => {
+  const items = snapshot(1, { course: "강의", token: "" }).items;
+  const word = { word: "mine", meaning: "내 뜻" };
+  const store = profile({ dictionaryState: { schema: 2, initialized: true, etag: '"v1"', revision: 1, items,
+    edits: [{ word: "course", value: null }, { word: "mine", value: word }], downloadedAt: null, checkedAt: null } });
+  const run = worker(store);
+  assert.equal(meaning(await read(run)), "강의");
+  assert.deepEqual((await run.send("view")).mine, [word]);
+  await settle();
+  assert.deepEqual(saved(store).edits, [{ word: "mine", value: word }]);
+  assert.equal(store.local.sharing, undefined);
+  assert.equal((await run.send("edit", { word: "course", value: null })).error, "INVALID_TERM");
 });
 
 test("page senders may only read", async () => {
   const { store, run } = await downloaded();
   const before = JSON.stringify(saved(store));
-  for (const action of ["edit", "revert", "view", "check", "feedback"]) {
+  for (const action of ["edit", "remove", "view", "check", "feedback"]) {
     const answer = await run.send(action, { word: "course", value: null }, PAGE);
     assert.deepEqual(answer, { ok: false, error: "FORBIDDEN" });
   }
@@ -156,9 +188,9 @@ test("install, browser start and network return check, and simultaneous checks s
   await settle();
   assert.equal(run.calls.length, 1);
   release();
-  const [first, second] = await Promise.all(both);
-  assert.deepEqual(first.check, second.check);
-  assert.equal(first.check.status, "updated");
+  await Promise.all(both);
+  assert.equal(run.calls.length, 1);
+  assert.equal(saved(store).revision, 1);
 });
 
 test("schema 1 migration keeps one draft of each mode and drops the account data", async () => {
@@ -170,9 +202,9 @@ test("schema 1 migration keeps one draft of each mode and drops the account data
   store.badge = "1";
   store.alarms.set("dictionary-upload", {});
   const run = worker(store);
-  const view = await run.send("view");
+  const { terms } = await read(run);
   await settle();
-  assert.deepEqual(["a", "b", "c", "course"].map(word => view.terms.some(row => row.word === word)), [true, true, true, true]);
+  assert.deepEqual(["a", "b", "c", "course"].map(word => terms.some(row => row.word === word)), [true, true, true, true]);
   assert.deepEqual(saved(store).edits.map(row => row.value.meaning), ["pending", "conflict", "local"]);
   assert.equal(saved(store).schema, 2);
   assert.equal(saved(store).revision, 1);
@@ -187,8 +219,8 @@ test("migration follows the state schema when the version number goes down from 
     drafts: [{ word: "mine", value: { word: "mine", meaning: "내 뜻" }, mode: "pending" }] } });
   const run = worker(store, publicV1);
   run.listeners.installed({ reason: "update", previousVersion: "3.1.4" });
-  const answer = await run.send("check");
-  assert.equal(meaning(answer, "mine"), "내 뜻");
+  await run.send("check");
+  assert.equal(meaning(await read(run), "mine"), "내 뜻");
   assert.equal(saved(store).schema, 2);
   assert.equal(require("../manifest.json").version, "0.1.0");
 });
