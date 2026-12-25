@@ -10,6 +10,7 @@ Numbering restarts here for the first Chrome Web Store release; 3.x and earlier 
 - The side panel is now 내 단어 리스트 and lists only the words you added or changed. Each has one 삭제 button. Hiding words was removed; words hidden in a development install are dropped.
 - Upgrading keeps every word typed in a 3.x development install, including unsent and local-only ones.
 - After one agreement, your words are sent privately to the developer to improve the translation. It is off by default, can be turned off any time, and turning it off asks the server to delete what was sent.
+- With Korean captions, 원문 함께 보기 is disabled and says why, and switching to English captions is noticed without a reload.
 
 ## Version 3.1.4
 

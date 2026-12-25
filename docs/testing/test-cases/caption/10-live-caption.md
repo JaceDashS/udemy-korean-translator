@@ -29,3 +29,17 @@
 - **Steps** — Play the Japanese captions without metadata. Repeat with the caption element's language set to Spanish.
 - **Result** — The appropriate source model translates to Korean. Complete sentences use their punctuation and long unpunctuated input splits at a caption boundary.
 - **Test** — `tests/caption-sentences.test.js` uses simulated translation models.
+
+## Korean Source Captions
+
+- **Input** — Captions without a language or text track that show Korean, with 원문 함께 보기 saved as on.
+- **Steps** — Play, hover over the checkbox, then switch the captions to English with no Language Detector.
+- **Result** — The checkbox is disabled and shows the hint. After two English captions it enables, stays checked and the original appears above the translation.
+- **Test** — `tests/caption-sentences.test.js` → "disable the original checkbox".
+
+## English Line Inside Korean Captions
+
+- **Input** — Korean captions with a single cue such as AWS EC2.
+- **Steps** — Play through it and back to Korean.
+- **Result** — The language and playback state do not change.
+- **Test** — `tests/caption-sentences.test.js` → "disable the original checkbox".

@@ -11,6 +11,8 @@
 
 The extension prefers the selected video text track. Source detection uses language metadata first, recognizable script or Chrome's Language Detector when available, and English as a fallback. The caption toggle and original-text checkbox are the user controls. For Udemy players that expose captions through page elements, it reads the loaded transcript and matches the current caption to one of its rows. The matching row selects the same sentence for every cue from its first to its last row. The last row leaving the video clears the overlay if no new caption has appeared. Without a matching transcript, the extension collects live captions until it sees a complete sentence.
 
+`leaveScript()` forgets a language recognized from Hangul or kana after two different non-empty captions without it; English is then the fallback again. Declared language metadata and Language Detector results work as before. `allowOriginal()` disables the original-text checkbox while the language is Korean and links the hint to it with `aria-describedby`. The language is evaluated while Korean captions are off as well, so the checkbox follows the captions. The hint is an element in the controls shown with CSS `:hover`, so it moves with them into a fullscreen container.
+
 ```mermaid
 flowchart LR
     A[Selected caption track] --> B[Match playback time to sentence]

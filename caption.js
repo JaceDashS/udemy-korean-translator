@@ -18,6 +18,7 @@
   let model;
   let modelAttempt = 0;
   let detectedLanguage;
+  let withoutScript;
   let detector;
   let lastDetection = "";
   let detecting = false;
@@ -68,6 +69,15 @@
       background: #6855df; color: white; cursor: pointer;
     }
     #udemy-ko-caption-controls label { padding-right: 4px; cursor: pointer; }
+    #udemy-ko-caption-controls label:has(:disabled), #udemy-ko-caption-controls input:disabled {
+      color: #a29fac; cursor: not-allowed;
+    }
+    #udemy-ko-caption-original-hint {
+      display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px;
+      padding: 6px 9px; border-radius: 6px; background: #24222b; box-shadow: 0 2px 8px #0008;
+      word-break: keep-all; overflow-wrap: anywhere;
+    }
+    #udemy-ko-caption-controls label:has(:disabled):hover + #udemy-ko-caption-original-hint { display: block; }
     #udemy-ko-caption-overlay {
       position: fixed; z-index: 2147483646; display: none;
       transform: translateY(-100%); pointer-events: none;
@@ -88,8 +98,13 @@
   const showOriginal = document.createElement("input");
   showOriginal.type = "checkbox";
   showOriginal.checked = preference(originalKey);
+  showOriginal.disabled = false;
   label.append(showOriginal, " 원문 함께 보기");
-  controls.append(button, label);
+  const hint = document.createElement("span");
+  hint.id = "udemy-ko-caption-original-hint";
+  hint.setAttribute("role", "tooltip");
+  hint.textContent = "이미 한국어 자막이 설정되어 있습니다. 영어 자막으로 바꾸면 원문을 함께 볼 수 있습니다.";
+  controls.append(button, label, hint);
 
   const overlay = document.createElement("div");
   overlay.id = "udemy-ko-caption-overlay";
@@ -143,6 +158,7 @@
     mediaSource = video?.currentSrc;
     pagePath = location.pathname;
     detectedLanguage = undefined;
+    withoutScript = undefined;
     lastDetection = "";
     track = undefined;
     trackCues = undefined;
@@ -182,6 +198,7 @@
       normalizeLanguage(local?.getAttribute?.("lang"));
     if (declared) return declared;
     const sample = cues.join(" ");
+    leaveScript(sample);
     if (/[ぁ-ゖァ-ヺ]/u.test(sample)) detectedLanguage = "ja";
     else if (/[가-힣]{2}/u.test(sample)) detectedLanguage = "ko";
     else if (sample.length >= 20 && sample !== lastDetection && !detecting && typeof LanguageDetector !== "undefined") {
@@ -201,6 +218,28 @@
       })();
     }
     return detectedLanguage ?? "en";
+  }
+
+  // Captions that switched away from Korean or Japanese have no script of their own to detect.
+  // Two different cues are needed, so that one "AWS EC2" line does not restart the captions.
+  function leaveScript(sample) {
+    const script = { ko: /[가-힣]/u, ja: /[ぁ-ゖァ-ヺ]/u }[detectedLanguage];
+    if (!script || !sample) return;
+    if (script.test(sample)) withoutScript = undefined;
+    else if (withoutScript === undefined) withoutScript = sample;
+    else if (withoutScript !== sample) {
+      detectedLanguage = undefined;
+      withoutScript = undefined;
+    }
+  }
+
+  // Korean captions have no other original to show. The saved choice is left as it is.
+  function allowOriginal(language) {
+    const korean = language === "ko";
+    if (showOriginal.disabled === korean) return;
+    showOriginal.disabled = korean;
+    if (korean) showOriginal.setAttribute("aria-describedby", hint.id);
+    else showOriginal.removeAttribute("aria-describedby");
   }
 
   function setLanguage(language) {
@@ -372,23 +411,28 @@
     overlay.style.left = `${Math.max(8, rect.left + (rect.width - width) / 2)}px`;
     overlay.style.width = `${width}px`;
 
-    if (active && !video.seeking && !video.ended) {
+    if (!video.seeking && !video.ended) {
       const nativeTrack = selectedTrack();
       const cues = getDOMCues(rect);
-      setLanguage(captionLanguage(nativeTrack, cues));
-      if (readTrack(nativeTrack)) {
-        selectTimedSentences(video.currentTime);
-      } else if (!selectTranscriptSentences(cues)) {
-        if (showingTranscript) {
-          appendCues = liveSentences(sourceLanguage);
-          showingTranscript = false;
-          wanted = [];
-          ahead = [];
-          displayed = [];
+      const language = captionLanguage(nativeTrack, cues);
+      // Kept up to date while the Korean captions are off, too.
+      allowOriginal(language);
+      if (active) {
+        setLanguage(language);
+        if (readTrack(nativeTrack)) {
+          selectTimedSentences(video.currentTime);
+        } else if (!selectTranscriptSentences(cues)) {
+          if (showingTranscript) {
+            appendCues = liveSentences(sourceLanguage);
+            showingTranscript = false;
+            wanted = [];
+            ahead = [];
+            displayed = [];
+          }
+          pickLiveSentences(cues);
         }
-        pickLiveSentences(cues);
+        void translateNext();
       }
-      void translateNext();
     }
     showReady();
   }
