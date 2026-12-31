@@ -2,6 +2,8 @@
 
 Chrome Web Store 대시보드에 붙여 넣을 글과 고를 파일입니다. 순서는 [Store Release](60-store-release.md)를 따릅니다. 대시보드 항목 이름은 Google의 안내 문서(2026-12-24 확인) 기준이며, 화면의 이름이 다르면 뜻이 같은 항목에 넣으세요.
 
+2026-12-31에 이 내용으로 0.1.0을 심사에 제출했습니다. 항목 ID는 `jmjcapglmeojdlkjjidlcmgiflkhiddd`입니다. 게시자 이름은 Jace-s, 공개 연락처는 support@jace-s.com, 비판매자 계정입니다.
+
 ## Package And Files
 
 | 항목 | 파일 또는 값 |
@@ -24,7 +26,7 @@ Chrome Web Store 대시보드에 붙여 넣을 글과 고를 파일입니다. �
 | Language | 한국어 |
 | Homepage URL | `https://github.com/JaceDashS/udemy-korean-translator` |
 | Support URL | `https://github.com/JaceDashS/udemy-korean-translator/issues` |
-| YouTube video (선택) | `https://youtu.be/C3tflCTwY8k` |
+| YouTube video (선택) | 비움 (이유는 아래 Video Note) |
 
 패키지에 `_locales`가 없어 스토어 설명은 한 언어로만 올립니다. 한국어를 넣으세요. 영어 글은 참고용입니다.
 
@@ -99,7 +101,7 @@ Limits: a change to Udemy's pages can break translation; not every quiz type has
 - 녹화 때는 용어가 비어 있어 `cache`가 `캐시`로 번역됩니다. 0.1.0의 기본 용어에서는 `cache`가 영어로 남습니다.
 - 자막 버튼(한국어 CC 끄기, 원문 함께 보기)과 번역 위치는 현재와 같습니다.
 
-선택 항목이므로 비워 두어도 됩니다.
+선택 항목이고 현재 화면과 달라서 제출할 때 비웠습니다. 영상 주소는 `https://youtu.be/C3tflCTwY8k`입니다.
 
 ## Privacy Practices Tab
 
@@ -157,6 +159,8 @@ The same content scripts on Udemy addresses without www.
 
 ### Remote Code
 
+2026-12-31 제출 화면에는 이 질문이 없었습니다. 나오면 아래처럼 답합니다.
+
 `No, I am not using remote code`
 
 ```
@@ -174,7 +178,7 @@ All code is in the package. The downloaded term list is JSON data (words and mea
 | Financial and payment information | 안 함 | 해당 없음 |
 | Authentication information | 선택 | 피드백을 보낼 때 입력한 댓글 수정·삭제용 비밀번호를 보냅니다 |
 | Personal communications | 안 함 | 피드백은 공개 댓글이며 이메일이나 메시지를 읽지 않습니다 |
-| Location | 안 함 | 위치를 수집하지 않습니다. 모든 웹 요청처럼 IP 주소는 서버 접속 기록에 남지만, 확장 프로그램 요청으로는 IP의 지역을 조회하지 않습니다 |
+| Location | 선택 | 화면의 예시에 IP 주소가 있고, 서버가 접속 기록과 피드백 댓글에 IP 주소를 저장합니다. 확장 프로그램 요청으로 IP의 지역을 조회하지는 않습니다 |
 | Web history | 안 함 | 주소나 방문 기록을 보내지 않습니다 |
 | User activity | 안 함 | 클릭, 키 입력, 사용 행동을 추적하지 않습니다 |
 | Website content | 선택 | 사용자가 추가하거나 고친 단어와 뜻은 강의 화면에서 옮긴 글일 수 있습니다. 퀴즈와 자막 내용 자체는 보내지 않습니다 |
@@ -193,7 +197,7 @@ All code is in the package. The downloaded term list is JSON data (words and mea
 https://jace-s.com/udemy-translator/privacy
 ```
 
-2026-12-24에 이 주소는 404였습니다. 제출 전에 페이지가 열려야 하며 다음 내용이 있어야 합니다.
+2026-12-31에 이 주소가 열리는 것을 확인했습니다. 페이지에는 다음 내용이 있어야 합니다.
 
 - 페이지의 글을 기기에서 처리한다는 점, 서버로 보내는 데이터(기본 용어 요청, 피드백, 사용자의 단어, 삭제 요청)와 보관 방식
 - 확장 프로그램을 지우면 임의 번호도 사라지므로 보낸 내용을 지우려면 먼저 보내기를 꺼야 한다는 점
@@ -201,24 +205,21 @@ https://jace-s.com/udemy-translator/privacy
 
 ## Distribution Tab
 
-| 선택 | 뜻 |
+| 항목 | 제출한 값 |
 | --- | --- |
-| Unlisted (권장) | 검색에 나오지 않고 주소를 아는 사람만 설치합니다. 실제 설치본을 시험한 뒤 Public으로 바꿉니다. 바꿀 때 다시 검토를 받을 수 있습니다 |
-| Public | 바로 누구나 검색해 설치합니다. 시험하지 않은 설치본이 공개됩니다 |
-| Private | 지정한 테스터만 설치합니다. 테스터 Google 계정을 등록해야 합니다 |
+| 결제 | 무료 |
+| 공개 상태 | 공개(Public): 누구나 검색해 설치합니다 |
+| 지역 | 전체 지역 |
 
-지역은 전체(All regions)를 권장합니다. 무료 항목입니다. 권장은 관례에 따른 것이며 선택은 사용자가 합니다.
-
-제출 창에서는 검토 후 자동 게시 선택을 해제합니다(deferred publishing). 검토가 끝난 뒤 30일 안에 직접 게시해야 합니다.
+제출 창의 "검토 통과 후 자동으로 게시"는 켰습니다. 심사를 통과하면 바로 공개됩니다. 공개 시점을 직접 고르려면 이 선택을 끄고, 통과한 뒤 30일 안에 게시합니다.
 
 ## Test Instructions Tab
 
-선택 항목입니다. 확장 프로그램 자체에는 계정이 필요 없습니다.
+선택 항목입니다. 확장 프로그램 자체에는 계정이 필요 없습니다. 추가 안내는 500자까지입니다.
 
 ```
-No account is needed for the extension.
-1. Click the toolbar icon. The side panel opens with an empty list of your own words. Add any word; after the first one it asks once whether you want to help improve the translation (answer 안 함 to send nothing).
-2. To see translation, sign in to Udemy, open any free course (filter search results by Free) and play a lecture with English captions, or open a quiz if the course has one.
-3. Click the page once so Chrome can download its translation model, then wait a minute or two. Korean captions appear over the video; quiz translations appear beside or below each question.
-Requires desktop Chrome 138 or later with the built-in Translator API.
+No account is needed for the extension. Use desktop Chrome 138+.
+1. Click the toolbar icon to open the side panel and add any word. Choose "안 함" when asked about sharing to send nothing.
+2. Sign in to Udemy with any account, open a free course and play a lecture with English captions, or open a quiz.
+3. Click the page once so Chrome can download its translation model, then wait 1-2 minutes. Korean text appears over the video or next to each question.
 ```

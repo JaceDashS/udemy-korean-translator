@@ -15,7 +15,7 @@ A request with `Cache-Control: no-cache` gets 200 even when the ETag matches, so
 
 ## Extension ID
 
-The manifest key derives mmmljckioegeobbebbmildgebfjfbbdo. The store ZIP has no key, so the store item gets its own ID; see [Store Release](60-store-release.md#align-the-extension-id). A POST carries the extension origin, so the API's `UDEMY_TRANSLATOR_EXTENSION_IDS` must contain the installed ID, including a different store item ID. Production did not list this ID on 2026-12-24; it is added at deployment. On 2026-12-24 a GET with the `chrome-extension://mmmljckioegeobbebbmildgebfjfbbdo` origin header returned 403, while the extension's own GET, which Chrome sends without that header, succeeded. Confirm feedback and suggestions from an installed extension before release.
+The manifest key derives mmmljckioegeobbebbmildgebfjfbbdo. The store ZIP has no key, so the store item has its own ID, jmjcapglmeojdlkjjidlcmgiflkhiddd; see [Store Release](60-store-release.md#align-the-extension-id). A POST carries the extension origin, so the API's `UDEMY_TRANSLATOR_EXTENSION_IDS` must contain the installed ID, including a different store item ID. Production did not list this ID on 2026-12-24; it is added at deployment. On 2026-12-24 a GET with the `chrome-extension://mmmljckioegeobbebbmildgebfjfbbdo` origin header returned 403, while the extension's own GET, which Chrome sends without that header, succeeded. Confirm feedback and suggestions from an installed extension before release.
 
 ## Verification
 
